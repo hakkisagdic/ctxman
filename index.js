@@ -164,6 +164,7 @@ import { auditSsrfEgressSafety } from './lib/security/ssrf-auditor.js';
 import { auditCodeownersCoverage } from './lib/who/codeowners-auditor.js';
 import { auditCronJobIdempotency } from './lib/architecture/cron-idempotency.js';
 import { detectAiCodeSmells } from './lib/analyzers/ai-code-smells.js';
+import { auditDockerfileHardening } from './lib/security/dockerfile-hardening.js';
 import { analyzeBusFactor } from './lib/who/bus-factor.js';
 import { splitPrIntoAtomicGroups } from './lib/pr/pr-splitter.js';
 import { parseLcovReport, analyzeUncoveredRisk } from './lib/pr/coverage-risk.js';
@@ -430,6 +431,7 @@ export {
   auditCodeownersCoverage,
   auditCronJobIdempotency,
   detectAiCodeSmells,
+  auditDockerfileHardening,
   analyzeBusFactor,
   splitPrIntoAtomicGroups,
   parseLcovReport,
