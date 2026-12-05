@@ -2856,6 +2856,34 @@ export function auditSsrfEgressSafety(options?: Record<string, unknown>): Record
 export function auditCodeownersCoverage(options?: Record<string, unknown>): Record<string, unknown>;
 export function auditCronJobIdempotency(options?: Record<string, unknown>): Record<string, unknown>;
 
+export interface AiCodeSmellFile {
+  path?: string;
+  content?: string;
+}
+
+export interface DetectAiCodeSmellsOptions {
+  files?: AiCodeSmellFile[];
+}
+
+export interface AiCodeSmellFinding {
+  type: 'empty-catch' | 'placeholder-todo' | 'fake-constant-return';
+  path: string;
+  line: number;
+  severity: 'high' | 'medium';
+  reason: string;
+  remediation: string;
+}
+
+export interface AiCodeSmellsReport {
+  status: 'clean' | 'ai-smells-found';
+  scannedFilesCount: number;
+  findingsCount: number;
+  findings: AiCodeSmellFinding[];
+  summary: string;
+}
+
+export function detectAiCodeSmells(options?: DetectAiCodeSmellsOptions): AiCodeSmellsReport;
+
 // ============================================
 // Context Digests (`ctxman digest`)
 // ============================================
