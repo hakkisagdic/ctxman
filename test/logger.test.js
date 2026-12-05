@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Logger, getLogger, createLogger } from '../lib/utils/logger.js';
 import fs from 'fs';
-import _path from 'path';
+import path from 'path';
 
 vi.mock('fs');
 
@@ -137,7 +137,7 @@ describe('Logger', () => {
 
       fs.readdirSync.mockReturnValue(['old.log', 'new.log']);
       fs.statSync.mockImplementation((p) => ({
-        mtime: new Date(p.includes('old') ? oldTime : now),
+        mtime: new Date(path.basename(p).startsWith('old') ? oldTime : now),
       }));
 
       logger.clearOldLogs(7);
