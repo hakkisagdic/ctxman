@@ -7,19 +7,32 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 // reports both packages as not installed, the way `npm i --omit=optional` leaves them.
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-const HIDE_OPTIONAL_DEPS = `data:text/javascript,${encodeURIComponent(`
-export async function resolve(specifier, context, next) {
-  if (specifier === '@xenova/transformers' || specifier === '@lancedb/lancedb') {
+const HIDDEN_PACKAGES = ['@xenova/transformers', '@lancedb/lancedb'];
+
+// Node 26 deprecates module.register() (DEP0205) in favour of the synchronous
+// module.registerHooks(); use the new API when present, the old one otherwise.
+const HIDE_OPTIONAL_DEPS = `
+const hidden = ${JSON.stringify(HIDDEN_PACKAGES)};
+function hide(specifier) {
+  if (hidden.includes(specifier)) {
     const error = new Error("Cannot find package '" + specifier + "'");
     error.code = 'ERR_MODULE_NOT_FOUND';
     throw error;
   }
+}
+export function resolve(specifier, context, next) {
+  hide(specifier);
   return next(specifier, context);
-}`)}`;
+}`;
 
-const REGISTER_HOOK = `data:text/javascript,${encodeURIComponent(
-  `import { register } from 'node:module'; register(${JSON.stringify(HIDE_OPTIONAL_DEPS)});`
-)}`;
+const REGISTER_HOOK = `data:text/javascript,${encodeURIComponent(`
+import * as nodeModule from 'node:module';
+${HIDE_OPTIONAL_DEPS}
+if (typeof nodeModule.registerHooks === 'function') {
+  nodeModule.registerHooks({ resolve });
+} else {
+  nodeModule.register('data:text/javascript,' + encodeURIComponent(${JSON.stringify(HIDE_OPTIONAL_DEPS)}));
+}`)}`;
 
 function runWithoutOptionalDeps(code) {
   const result = spawnSync(
