@@ -26,9 +26,7 @@ describe('F20-2: AI Code Smells Detector (detectAiCodeSmells)', () => {
         files: [
           {
             path: 'src/worker.ts',
-            content: ['try {', '  x();', '} catch (e) {', '}', 'try { y(); } catch {}'].join(
-              '\n'
-            ),
+            content: ['try {', '  x();', '} catch (e) {', '}', 'try { y(); } catch {}'].join('\n'),
           },
         ],
       });
@@ -278,6 +276,49 @@ describe('F20-2: AI Code Smells Detector (detectAiCodeSmells)', () => {
       });
 
       expect(report.findingsCount).toBe(2);
+    });
+
+    it('reports a block comment TODO whose trigger word is on a later line at the TODO line', () => {
+      const report = detectAiCodeSmells({
+        files: [
+          {
+            path: 'src/block.js',
+            content: [
+              'const a = 1;',
+              '/*',
+              ' * TODO: this handler',
+              ' * needs to be done later',
+              ' */',
+            ].join('\n'),
+          },
+        ],
+      });
+
+      expect(report.findingsCount).toBe(1);
+      expect(report.findings[0]).toMatchObject({ type: 'placeholder-todo', line: 3 });
+    });
+
+    it('stays linear on 1 MB comment-heavy and finding-heavy inputs', () => {
+      const MB = 1024 * 1024;
+      const fill = (unit) => unit.repeat(Math.ceil(MB / unit.length));
+      const inputs = [
+        `/*\n${fill(' * TODO note about this thing\n')}*/\n`,
+        `// ${fill('TODO ')}\n`,
+        fill('try { x() } catch (e) {}\n'),
+      ];
+
+      const started = Date.now();
+      const reports = inputs.map((content) =>
+        detectAiCodeSmells({ files: [{ path: 'big.js', content }] })
+      );
+      const elapsedMs = Date.now() - started;
+
+      expect(reports[0].findingsCount).toBe(0);
+      expect(reports[1].findingsCount).toBe(0);
+      expect(reports[2].findingsCount).toBe(Math.ceil(MB / 25));
+      expect(reports[2].findings.at(-1).line).toBe(Math.ceil(MB / 25));
+      // The quadratic version took 6.7 s, 58 s and 54 s on these inputs; linear is ~0.1 s in total.
+      expect(elapsedMs).toBeLessThan(3000);
     });
   });
 });
