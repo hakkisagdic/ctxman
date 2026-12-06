@@ -16,6 +16,7 @@
   "types": "./index.d.ts",
   "scripts": {
     "test": "vitest run",
+    "test:changed": "node scripts/test-changed.js",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
@@ -127,7 +128,9 @@
   ],
   "overrides": {
     "protobufjs": "^7.5.0",
-    "sharp": "^0.35.0"
+    "sharp": "^0.35.0",
+    "glob": "^14.0.6",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.8"
   },
   "devDependencies": {
     "@anthropic-ai/tokenizer": "^0.0.4",

@@ -307,8 +307,7 @@ ctxman/
 │   ├── integrations/      # External integrations
 │   │   └── git/
 │   │       ├── GitClient.js
-│   │       ├── DiffAnalyzer.js
-│   │       └── BlameTracker.js
+│   │       └── DiffAnalyzer.js
 │   │
 │   ├── parsers/           # File parsers
 │   │   ├── gitignore-parser.js
@@ -413,11 +412,6 @@ Performance optimization through caching.
 - Changed file detection
 - Impact scoring
 - Module identification
-
-**BlameTracker**: Author attribution
-
-- Last modifier information
-- Commit history analysis
 
 ## Extension Points
 
