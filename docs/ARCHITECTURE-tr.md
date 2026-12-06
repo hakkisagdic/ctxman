@@ -307,8 +307,7 @@ ctxman/
 │   ├── integrations/      # Harici entegrasyonlar
 │   │   └── git/
 │   │       ├── GitClient.js
-│   │       ├── DiffAnalyzer.js
-│   │       └── BlameTracker.js
+│   │       └── DiffAnalyzer.js
 │   │
 │   ├── parsers/           # Dosya ayrıştırıcıları
 │   │   ├── gitignore-parser.js
@@ -414,11 +413,6 @@ Kod dosyalarından method/fonksiyon çıkarır.
 - Değişen dosya tespiti
 - Etki skorlaması
 - Modül tanımlama
-
-**BlameTracker**: Yazar atıflaması
-
-- Son değiştiren bilgisi
-- Commit geçmişi analizi
 
 ## Genişletme Noktaları
 
