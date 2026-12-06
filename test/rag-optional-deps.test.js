@@ -17,9 +17,25 @@ export async function resolve(specifier, context, next) {
   return next(specifier, context);
 }`)}`;
 
-const REGISTER_HOOK = `data:text/javascript,${encodeURIComponent(
-  `import { register } from 'node:module'; register(${JSON.stringify(HIDE_OPTIONAL_DEPS)});`
-)}`;
+// Node 26 deprecates module.register() (DEP0205) and prints a warning on stderr, so use the
+// in-thread registerHooks() where it exists and fall back to register() on older Node.
+const REGISTER_HOOK = `data:text/javascript,${encodeURIComponent(`
+import * as m from 'node:module';
+const hidden = new Set(['@xenova/transformers', '@lancedb/lancedb']);
+if (typeof m.registerHooks === 'function') {
+  m.registerHooks({
+    resolve(specifier, context, next) {
+      if (hidden.has(specifier)) {
+        const error = new Error("Cannot find package '" + specifier + "'");
+        error.code = 'ERR_MODULE_NOT_FOUND';
+        throw error;
+      }
+      return next(specifier, context);
+    },
+  });
+} else {
+  m.register(${JSON.stringify(HIDE_OPTIONAL_DEPS)});
+}`)}`;
 
 function runWithoutOptionalDeps(code) {
   const result = spawnSync(
