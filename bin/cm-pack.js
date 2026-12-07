@@ -48,6 +48,8 @@ Document:
       --line-numbers       Number every line (original numbers, also with --compress)
       --compress           Keep signatures, replace function bodies with a one-line
                            placeholder (languages of the method analyzers)
+      --remove-comments    Strip comments from supported source files (keeps #! shebangs)
+      --remove-empty-lines Drop blank and whitespace-only lines from every file
       --no-redact          Do not mask secrets
 
 Size:
@@ -128,6 +130,8 @@ const FLAG_OPTIONS = {
   '--cache-control': ['cacheControl', true],
   '--line-numbers': ['lineNumbers', true],
   '--compress': ['compress', true],
+  '--remove-comments': ['removeComments', true],
+  '--remove-empty-lines': ['removeEmptyLines', true],
   '--redact': ['redact', true],
   '--no-redact': ['redact', false],
   '--copy': ['copy', true],
@@ -255,6 +259,15 @@ function printSummary(result, extras) {
           : '; every file fits')
     );
   }
+  if (result.stripped && result.stripped.removed > 0) {
+    const { files, removed, originalTokens, savedTokens } = result.stripped;
+    const percent = originalTokens ? Math.round((savedTokens / originalTokens) * 100) : 0;
+    lines.push(
+      `  Stripped ${formatNumber(removed)} comment char(s)/line(s) in ` +
+        `${formatNumber(files)} file(s): ` +
+        `${formatNumber(savedTokens)} tokens saved (${percent}%)`
+    );
+  }
   if (result.compression) {
     const { files, bodies, originalTokens, savedTokens } = result.compression;
     const percent = originalTokens ? Math.round((savedTokens / originalTokens) * 100) : 0;
@@ -355,6 +368,8 @@ async function main() {
       includeRules: Boolean(args.includeRules),
       cacheControl: args.cacheControl ?? false,
       lineNumbers: args.lineNumbers,
+      removeComments: args.removeComments,
+      removeEmptyLines: args.removeEmptyLines,
       compress: args.compress,
       redact: args.redact,
       budget: args.budget,
