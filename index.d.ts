@@ -2884,6 +2884,29 @@ export interface AiCodeSmellsReport {
 
 export function detectAiCodeSmells(options?: DetectAiCodeSmellsOptions): AiCodeSmellsReport;
 
+export interface AuditJwtSecurityConfigOptions {
+  files?: Array<{ path: string; content: string }>;
+}
+
+export interface JwtSecurityFinding {
+  type: 'alg-none' | 'verify-missing-claims' | 'weak-hmac-secret' | 'cookie-flags';
+  path: string;
+  line: number;
+  severity: 'high' | 'medium';
+  reason: string;
+  remediation: string;
+}
+
+export interface JwtSecurityReport {
+  status: 'clean' | 'jwt-risks-found';
+  scannedFilesCount: number;
+  findingsCount: number;
+  findings: JwtSecurityFinding[];
+  summary: string;
+}
+
+export function auditJwtSecurityConfig(options?: AuditJwtSecurityConfigOptions): JwtSecurityReport;
+
 // ============================================
 // Context Digests (`ctxman digest`)
 // ============================================

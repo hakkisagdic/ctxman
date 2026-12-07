@@ -159,6 +159,7 @@ import { auditConnectionPoolExhaustion } from './lib/architecture/connection-poo
 import { compareEnvironmentParity } from './lib/architecture/env-parity.js';
 import { estimateSemanticCacheHitRate } from './lib/count/semantic-cache-estimator.js';
 import { auditWebhookSignatureSecurity } from './lib/security/webhook-security.js';
+import { auditJwtSecurityConfig } from './lib/security/jwt-auditor.js';
 import { rebalanceContextAttention } from './lib/pack/attention-rebalancer.js';
 import { auditSsrfEgressSafety } from './lib/security/ssrf-auditor.js';
 import { auditCodeownersCoverage } from './lib/who/codeowners-auditor.js';
@@ -425,6 +426,7 @@ export {
   compareEnvironmentParity,
   estimateSemanticCacheHitRate,
   auditWebhookSignatureSecurity,
+  auditJwtSecurityConfig,
   rebalanceContextAttention,
   auditSsrfEgressSafety,
   auditCodeownersCoverage,
