@@ -293,9 +293,7 @@ describe('pack --remove-comments and --remove-empty-lines', () => {
       );
 
       expect(res.status).toBe(0);
-      expect(res.stdout).toBe(
-        lines('=== index.js ===', '3 | const a = 1;', '4 | const b = 2;')
-      );
+      expect(res.stdout).toBe(lines('=== index.js ===', '3 | const a = 1;', '4 | const b = 2;'));
       expect(res.stderr).toMatch(
         /Stripped [\d,]+ comment char\(s\)\/line\(s\) in 1 file\(s\): \d+ tokens saved \(\d+%\)/
       );

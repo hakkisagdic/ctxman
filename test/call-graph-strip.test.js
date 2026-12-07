@@ -19,50 +19,23 @@ describe('call-graph stripping and call extraction', () => {
     ['"""\nCall helper() here\n"""\nreal()\n', '.py', ['real']],
     ['x = a // b; foo()\n', '.py', ['foo']],
     ['@"C:\\dir\\"; foo();', '.cs', ['foo']],
-  ])(
-    'K1: extracts expected calls for %s (%s)',
-    (source, ext, expected) => {
-      expect(extractCallsFromSource(source, '', ext)).toEqual(expected);
-    }
-  );
+  ])('K1: extracts expected calls for %s (%s)', (source, ext, expected) => {
+    expect(extractCallsFromSource(source, '', ext)).toEqual(expected);
+  });
 
   it.each([
-    [
-      '.js',
-      "/* multi\nline */\nconst re = /'/g;\nconst s = `a ${foo(1)} b`;\n// tail()\nbar();\n",
-    ],
-    [
-      '.ts',
-      "type T = string;\n/* c\n* d */\nconst msg = 'hi()';\nrun<T>(1);\n",
-    ],
-    [
-      '.py',
-      '"""\ndocstring\n"""\n# comment\nx = a // b\ncompute("x()\ny")\n',
-    ],
-    [
-      '.go',
-      '/* block\ncomment */\nconst raw = `hello\nworld()`\nfmt.Println("hi")\n',
-    ],
-    [
-      '.rs',
-      '/* outer /* nested */ outer */\nlet s = r#"\nfake()\n"#;\nreal();\n',
-    ],
-    [
-      '.java',
-      '/* block\n */\nString block = """\nline1\nline2\n""";\ninvoke();\n',
-    ],
-    [
-      '.cs',
-      '// line\nvar path = @"C:\\dir\\";\n/* multi\nline */\nExecute();\n',
-    ],
-  ])(
-    'K2: preserves length and newline positions for %s',
-    (ext, source) => {
-      const stripped = stripCommentsAndStrings(source, ext);
-      expect(stripped.length).toBe(source.length);
-      expect(newlinePositions(stripped)).toEqual(newlinePositions(source));
-    }
-  );
+    ['.js', "/* multi\nline */\nconst re = /'/g;\nconst s = `a ${foo(1)} b`;\n// tail()\nbar();\n"],
+    ['.ts', "type T = string;\n/* c\n* d */\nconst msg = 'hi()';\nrun<T>(1);\n"],
+    ['.py', '"""\ndocstring\n"""\n# comment\nx = a // b\ncompute("x()\ny")\n'],
+    ['.go', '/* block\ncomment */\nconst raw = `hello\nworld()`\nfmt.Println("hi")\n'],
+    ['.rs', '/* outer /* nested */ outer */\nlet s = r#"\nfake()\n"#;\nreal();\n'],
+    ['.java', '/* block\n */\nString block = """\nline1\nline2\n""";\ninvoke();\n'],
+    ['.cs', '// line\nvar path = @"C:\\dir\\";\n/* multi\nline */\nExecute();\n'],
+  ])('K2: preserves length and newline positions for %s', (ext, source) => {
+    const stripped = stripCommentsAndStrings(source, ext);
+    expect(stripped.length).toBe(source.length);
+    expect(newlinePositions(stripped)).toEqual(newlinePositions(source));
+  });
 
   it.each([
     ['// foo()', '.js'],
@@ -70,17 +43,12 @@ describe('call-graph stripping and call extraction', () => {
     ['# foo()', '.py'],
     ['"foo()"', '.js'],
     ['"foo()"', '.py'],
-  ])(
-    'K3: produces no calls for comment or string %s (%s)',
-    (source, ext) => {
-      expect(extractCallsFromSource(source, '', ext)).toEqual([]);
-    }
-  );
+  ])('K3: produces no calls for comment or string %s (%s)', (source, ext) => {
+    expect(extractCallsFromSource(source, '', ext)).toEqual([]);
+  });
 
   it('K4: keeps calls inside JS template literal expressions while stripping comments', () => {
-    expect(extractCallsFromSource('const s = `a ${foo(1)} b`; // c()', '', '.js')).toEqual([
-      'foo',
-    ]);
+    expect(extractCallsFromSource('const s = `a ${foo(1)} b`; // c()', '', '.js')).toEqual(['foo']);
     expect(extractCallsFromSource('const s = `${foo()}`;', '', '.js')).toEqual(['foo']);
   });
 
