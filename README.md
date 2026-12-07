@@ -242,12 +242,14 @@ for a model: Anthropic's `<documents>` XML by default, or Markdown, plain text o
 ctxman pack -o context.xml                          # tree + every file, Anthropic XML
 ctxman pack --style markdown --copy                 # Markdown to the clipboard
 ctxman pack --compress --budget 100k --instructions task.md
+ctxman pack --remove-comments --remove-empty-lines  # drop comments and blank lines
 git ls-files -z -- '*.py' | ctxman pack --stdin -0 --line-numbers
 ctxman pack --target-model gpt-6.1-sol --max-tokens 120k -q -o ctx.xml   # CI guard, exit 2
 ctxman pack --split 150k -o context.xml             # context.1.xml, context.2.xml, ...
 ```
 
 `--compress` keeps signatures and replaces function bodies with a one-line placeholder,
+`--remove-comments` and `--remove-empty-lines` strip comments and blank lines (keeping original line numbers),
 `--budget` fills the budget with the files `ctxman map` ranks highest and never goes over, and
 secrets are redacted. Your instructions go last, after the long material, as Anthropic recommends
 for long context. Details: [docs/commands/pack.md](docs/commands/pack.md).
