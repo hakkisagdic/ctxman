@@ -163,6 +163,7 @@ import { rebalanceContextAttention } from './lib/pack/attention-rebalancer.js';
 import { auditSsrfEgressSafety } from './lib/security/ssrf-auditor.js';
 import { auditCodeownersCoverage } from './lib/who/codeowners-auditor.js';
 import { auditCronJobIdempotency } from './lib/architecture/cron-idempotency.js';
+import { auditUnboundedPagination } from './lib/architecture/unbounded-pagination.js';
 import { detectAiCodeSmells } from './lib/analyzers/ai-code-smells.js';
 import { analyzeBusFactor } from './lib/who/bus-factor.js';
 import { splitPrIntoAtomicGroups } from './lib/pr/pr-splitter.js';
@@ -429,6 +430,7 @@ export {
   auditSsrfEgressSafety,
   auditCodeownersCoverage,
   auditCronJobIdempotency,
+  auditUnboundedPagination,
   detectAiCodeSmells,
   analyzeBusFactor,
   splitPrIntoAtomicGroups,
