@@ -26,7 +26,7 @@
 > - **F19-1..F19-5 (Faz 19 — kodda uygulandı):** On sekizinci 5 yaratıcı farklılaştırıcı yetenek (`F19-1`..`F19-5` kodda uygulandı; testleri sentetik örnek verilerle çalışır).
 > - **F20-1..F20-5 (Faz 20 — Sonraki İterasyon Önerileri):** Gelecek sürüm için önerilen 5 yeni yaratıcı özellik.
 
-Faz 1–19 kalemleri bu commit itibarıyla kodda uygulanmıştır ve yerel test takımı bunları kapsar. Tablodaki "[x] Kodda" işareti bu anlamdadır. GitHub Actions `CI` iş akışı depo ayarlarında elle kapatılmıştır (`disabled_manually`) ve 10 Kasım 2026'dan beri bu kalemleri doğrulamamıştır. Hiçbir faz için yüzde yüz tamamlandı denmez. Faz 20'de yalnızca F20-3 (`auditDockerfileHardening`) kodda uygulanmıştır; diğer dört F20 kalemi (F20-1, F20-2, F20-4, F20-5) henüz uygulanmamıştır.
+Faz 1–19 kalemleri bu commit itibarıyla kodda uygulanmıştır ve yerel test takımı bunları kapsar. Tablodaki "[x] Kodda" işareti bu anlamdadır. GitHub Actions `CI` iş akışı depo ayarlarında elle kapatılmıştır (`disabled_manually`) ve 10 Kasım 2026'dan beri bu kalemleri doğrulamamıştır. Hiçbir faz için yüzde yüz tamamlandı denmez. Faz 20'de F20-2 (`detectAiCodeSmells`) ve F20-3 (`auditDockerfileHardening`) kodda uygulanmıştır; diğer üç F20 kalemi (F20-1, F20-4, F20-5) henüz uygulanmamıştır.
 
 ---
 
