@@ -1,34 +1,35 @@
 /**
- * Dynamic timeout scaling for load-sensitive tests.
+ * Factory-wide guard timeout scaling (FAB-3569).
  *
- * Calibrates once per test worker by timing a fixed SHA-256 workload whose
- * idle baseline on this machine is ~50 ms, then scales timeouts by
- * clamp(measured / baseline, 1, 10).
+ * Uses FAB_TIMEOUT_SCALE (clamped to 1..5) when set to a valid finite number;
+ * otherwise derives the factor from os.loadavg()[0] / os.cpus().length,
+ * clamped to 1..5 and rounded to one decimal place.
  */
 
-import { createHash } from 'node:crypto';
-import { performance } from 'node:perf_hooks';
+import os from 'node:os';
 
-export const CALIBRATION_BASELINE_MS = 50;
 export const MIN_SCALE = 1;
-export const MAX_SCALE = 10;
+export const MAX_SCALE = 5;
 
-const CALIBRATION_BUFFER = Buffer.alloc(64 * 1024, 0x61);
-const CALIBRATION_ITERATIONS = 1250;
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
 
-let cachedFactor = null;
-
-export function loadFactor() {
-  if (cachedFactor !== null) return cachedFactor;
-  const start = performance.now();
-  for (let i = 0; i < CALIBRATION_ITERATIONS; i++) {
-    createHash('sha256').update(CALIBRATION_BUFFER).digest();
+export function timeoutScale() {
+  const raw = process.env.FAB_TIMEOUT_SCALE;
+  if (raw !== undefined && raw.trim() !== '') {
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed)) {
+      return clamp(parsed, MIN_SCALE, MAX_SCALE);
+    }
   }
-  const measuredMs = performance.now() - start;
-  cachedFactor = Math.min(MAX_SCALE, Math.max(MIN_SCALE, measuredMs / CALIBRATION_BASELINE_MS));
-  return cachedFactor;
+
+  const cpuCount = Math.max(1, os.cpus().length);
+  const loadRatio = os.loadavg()[0] / cpuCount;
+  const clamped = clamp(loadRatio, MIN_SCALE, MAX_SCALE);
+  return Math.round(clamped * 10) / 10;
 }
 
 export function scaled(ms) {
-  return Math.ceil(ms * loadFactor());
+  return Math.ceil(ms * timeoutScale());
 }

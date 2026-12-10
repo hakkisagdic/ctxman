@@ -133,7 +133,6 @@ describe('VS Code extension -> CLI contract', () => {
     expect(messages).toContain(`Generated ${total.toLocaleString()} tokens`);
   }, scaled(60_000));
 });
-});
 
 describe('VS Code extension command line', () => {
   const { npxCommand } = loadExtension({}, () => {});

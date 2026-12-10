@@ -1,4 +1,7 @@
 import { defineConfig } from 'vitest/config';
+import { scaled } from './test/helpers/load-scale.js';
+
+const TIMEOUT_MS = scaled(60_000);
 
 export default defineConfig({
   test: {
@@ -22,8 +25,8 @@ export default defineConfig({
     include: ['test/**/*.test.js'],
     // Exclude desktop-app from root run (handled by workspace)
     exclude: ['node_modules', 'dist', '.git', 'desktop-app/**'],
-    // Hang ceilings only (not performance claims); tests remain resilient under heavy CPU load
-    testTimeout: 180000,
-    hookTimeout: 180000,
+    // Guard timeout ceilings scaled by FAB_TIMEOUT_SCALE / host load (FAB-3569)
+    testTimeout: TIMEOUT_MS,
+    hookTimeout: TIMEOUT_MS,
   },
 });
