@@ -1,5 +1,8 @@
 import { defineConfig } from 'vitest/config';
-import { scaled } from './test/helpers/load-scale.js';
+import { scaled, timeoutScale } from './test/helpers/load-scale.js';
+
+// Fix the factor once for the whole run in the main process; workers inherit it (FAB-3569).
+process.env.FAB_TIMEOUT_SCALE = String(timeoutScale());
 
 const TIMEOUT_MS = scaled(60_000);
 

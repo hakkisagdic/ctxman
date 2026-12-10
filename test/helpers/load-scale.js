@@ -15,7 +15,17 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
+// One factor per process: computed on first use and kept, so a slow moment later in the run cannot
+// change the bounds mid-run. vitest.config.js also writes it to FAB_TIMEOUT_SCALE, which the workers
+// inherit, so the config's testTimeout and every scaled() in a worker use the same value.
+let cachedScale = null;
+
 export function timeoutScale() {
+  if (cachedScale === null) cachedScale = computeScale();
+  return cachedScale;
+}
+
+function computeScale() {
   const raw = process.env.FAB_TIMEOUT_SCALE;
   if (raw !== undefined && raw.trim() !== '') {
     const parsed = Number(raw);
