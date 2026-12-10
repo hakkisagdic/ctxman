@@ -8,6 +8,12 @@ vi.mock('fs', () => ({
   default: {
     readFileSync: vi.fn(),
     existsSync: vi.fn(),
+    realpathSync: vi.fn((p) => p),
+    statSync: vi.fn(),
+    openSync: vi.fn(),
+    fstatSync: vi.fn(),
+    readSync: vi.fn(),
+    closeSync: vi.fn(),
   },
 }));
 
@@ -121,7 +127,17 @@ describe('ResourceProvider', () => {
 
   describe('readResource', () => {
     beforeEach(() => {
+      const content = Buffer.from('const x = 42;', 'utf-8');
+      const fakeStat = { isFile: () => true, ino: 1, dev: 1, size: content.length };
       fs.readFileSync.mockReturnValue('const x = 42;');
+      fs.realpathSync.mockImplementation((p) => p);
+      fs.statSync.mockReturnValue(fakeStat);
+      fs.openSync.mockReturnValue(3);
+      fs.fstatSync.mockReturnValue(fakeStat);
+      fs.readSync.mockImplementation((_fd, buffer, offset, length, position) =>
+        content.copy(buffer, offset, position, position + length)
+      );
+      fs.closeSync.mockImplementation(() => {});
     });
 
     it('should read file resource', async () => {
