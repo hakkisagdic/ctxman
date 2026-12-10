@@ -4,6 +4,23 @@ if [ -n "$p" ] && [ -x "$p" ]; then
   "$p" "$@" < "$_ps_tmp" || { rm -f "$_ps_tmp"; exit 1; }
   exec < "$_ps_tmp"; rm -f "$_ps_tmp"
 fi
+_z40="0000000000000000000000000000000000000000"
+_z64="0000000000000000000000000000000000000000000000000000000000000000"
+_has_ref=0
+_has_push=0
+while read -r _local_ref _local_sha _remote_ref _remote_sha || [ -n "$_local_ref" ]; do
+  if [ -z "$_local_ref" ]; then
+    continue
+  fi
+  _has_ref=1
+  case "$_local_sha" in
+    "$_z40"|"$_z64") ;;
+    *) _has_push=1 ;;
+  esac
+done
+if [ "$_has_ref" -eq 1 ] && [ "$_has_push" -eq 0 ]; then
+  exit 0
+fi
 # git exports GIT_DIR and friends during a push; tests that create temporary repositories must not inherit them
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
 npm test
