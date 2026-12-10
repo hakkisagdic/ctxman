@@ -38,6 +38,7 @@ Options:
       --since <date>        Only examine commits after this date
       --style <style>       markdown (default), xml, or json
       --json                Same as --style json
+      --no-redact-pii       Do not mask author emails (KVKK/BDDK PII)
   -o, --output <file>       Write output to a file instead of stdout
   -h, --help                Show this help
 `;
@@ -51,6 +52,8 @@ const OPTIONS = {
   since: { type: 'string' },
   style: { type: 'string' },
   json: { type: 'boolean' },
+  'no-redact-pii': { type: 'boolean' },
+  'redact-pii': { type: 'boolean' },
   output: { type: 'string', short: 'o' },
   help: { type: 'boolean', short: 'h' },
 };
@@ -92,6 +95,12 @@ async function run() {
     ? values.repo.map((r) => path.resolve(process.cwd(), r))
     : undefined;
 
+  const redactPII = values['no-redact-pii']
+    ? false
+    : values['redact-pii']
+      ? true
+      : undefined;
+
   try {
     const result = await findExperts(rootDir, target, {
       repos: extraRepos,
@@ -100,6 +109,7 @@ async function run() {
       halfLifeDays: values['half-life'] ? Number(values['half-life']) : undefined,
       since: values.since,
       style,
+      redactPII,
     });
 
     if (values.output) {

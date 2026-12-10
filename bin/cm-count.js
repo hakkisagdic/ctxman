@@ -30,6 +30,7 @@ Options:
                      Sends the (secret-redacted) text to Anthropic; needs ANTHROPIC_API_KEY
                      and the @anthropic-ai/sdk package. Counting is free and generates nothing.
   --top N            Show the N largest files (default 5, 0 to hide)
+  --no-redact-pii    Do not mask KVKK/BDDK PII before sending to --api
   --json             Print the result as JSON
   -h, --help         Show this help
 
@@ -60,6 +61,8 @@ function parseArgs(argv) {
       if (!repoDir) throw new Error('--repo needs a directory path');
       options.repos.push(repoDir);
     } else if (arg === '--api') options.api = true;
+    else if (arg === '--no-redact-pii') options.redactPII = false;
+    else if (arg === '--redact-pii') options.redactPII = true;
     else if (arg === '--json') options.json = true;
     else if (arg === '--top') options.top = Number.parseInt(argv[++i], 10);
     else if (arg.startsWith('--top='))
@@ -166,6 +169,7 @@ async function main() {
     const result = await countForModel(root, {
       model,
       api: options.api,
+      redactPII: options.redactPII,
       text,
       repos,
       onProgress: (done, total) => {

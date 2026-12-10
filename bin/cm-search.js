@@ -32,6 +32,8 @@ const OPTIONS = {
   json: { type: 'boolean' },
   full: { type: 'boolean' },
   'no-redact': { type: 'boolean' },
+  'no-redact-pii': { type: 'boolean' },
+  'redact-pii': { type: 'boolean' },
   output: { type: 'string', short: 'o' },
   copy: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
@@ -61,6 +63,7 @@ Options:
   --full                 Print whole chunks instead of the first ${PREVIEW_LINES} lines
   --json                 Print the results as JSON
   --no-redact            Do not redact secrets in the returned code
+  --no-redact-pii        Do not mask KVKK/BDDK PII in the returned code
   -o, --output <file>    Write the output to a file
   --copy                 Copy the output to the clipboard
   -h, --help             Show this help
@@ -189,6 +192,11 @@ async function main() {
   // Scan and analyzer progress lines are noise here; LOG_LEVEL still overrides
   getLogger().level = process.env.LOG_LEVEL || 'warn';
   const redact = values['no-redact'] !== true;
+  const redactPII = values['no-redact-pii']
+    ? false
+    : values['redact-pii']
+      ? true
+      : undefined;
 
   let result;
   if (extraRepos.length > 0) {
@@ -196,15 +204,16 @@ async function main() {
       ...(explicitRoot ? [explicitRoot] : []),
       ...extraRepos.map((r) => path.resolve(r)),
     ];
-    result = searchWorkspace(repoList, query, { limit, maxTokens, redact });
+    result = searchWorkspace(repoList, query, { limit, maxTokens, redact, redactPII });
   } else if (mode === 'bm25') {
-    result = searchProject(root, query, { limit, maxTokens, redact });
+    result = searchProject(root, query, { limit, maxTokens, redact, redactPII });
   } else {
     result = await hybridSearch(root, query, {
       mode,
       limit,
       maxTokens,
       redact,
+      redactPII,
       onProgress: (event) => {
         if (event === 'indexing') {
           console.error('Building local semantic embedding index (.ctxman/self-knowledge)...');

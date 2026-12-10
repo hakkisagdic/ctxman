@@ -30,6 +30,7 @@ Options:
       --calls              Include cross-file AST symbol call graph edges (default)
       --no-calls           Disable AST symbol call graph edges (module imports only)
       --no-redact          Do not mask secrets
+      --no-redact-pii      Do not mask KVKK/BDDK PII
   -o, --output FILE        Write output to FILE instead of stdout
       --copy               Copy document to clipboard
   -q, --quiet              Do not print summary to stderr
@@ -73,6 +74,7 @@ async function main() {
   let format = 'markdown';
   let callGraph = true;
   let redact = true;
+  let redactPII;
   let outputFile = null;
   let copy = false;
   let quiet = false;
@@ -111,6 +113,10 @@ async function main() {
         callGraph = false;
       } else if (arg === '--no-redact') {
         redact = false;
+      } else if (arg === '--no-redact-pii') {
+        redactPII = false;
+      } else if (arg === '--redact-pii') {
+        redactPII = true;
       } else if (arg === '-o' || arg === '--output') {
         outputFile = argv[++i];
       } else if (arg.startsWith('-o=')) {
@@ -163,6 +169,7 @@ async function main() {
       format,
       callGraph,
       redact,
+      redactPII,
       output: outputFile,
     });
 

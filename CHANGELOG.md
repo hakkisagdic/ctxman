@@ -4,6 +4,12 @@ All notable changes to the Ctxman will be documented in this file.
 
 ## [Unreleased]
 
+### Changed (security)
+
+- **KVKK/BDDK PII Masking Default-ON Across Exports (`lib/utils/secret-redactor.js`, FAB-3558)**:
+  - **EN**: Enabled PII masking (`TCKN`, `TR_IBAN`, `CREDIT_CARD`, `TR_PHONE`, `EMAIL`, and git author emails while keeping author names) by default across all export paths (`--gitingest`, `--gitingest-from-report`, `--gitingest-from-context`, `cm-gitingest`/`ctxman github`, `--context-export` in json/markdown/toon, `--save-report` method content, `pack`, `focus`, `map`, `pr`, `who`, `why`, `search`, `diagnose`, `task`, `ask`, `count --api`, MCP/REST, and watch sync) using centralized `resolveRedactPII` precedence (`--no-redact-pii` CLI flag > `.ctxman/policy.json` `redactPII` > `~/.ctxman/config.json` `redactPII` > `true`).
+  - **TR**: KVKK/BDDK kişisel veri maskelemesi (`TCKN`, `TR_IBAN`, `CREDIT_CARD`, `TR_PHONE`, `EMAIL` ve yazar adını koruyarak git yazar e-postaları) merkezi `resolveRedactPII` önceliği (`--no-redact-pii` CLI bayrağı > `.ctxman/policy.json` `redactPII` > `~/.ctxman/config.json` `redactPII` > `true`) ile tüm dışa aktarım yollarında varsayılan açık hâle getirildi.
+
 ### Added
 
 - **Comment & Empty-Line Stripping (`lib/pack/strip-comments.js`, `ctxman pack --remove-comments`, `--remove-empty-lines`)**:

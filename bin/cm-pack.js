@@ -51,6 +51,7 @@ Document:
       --remove-comments    Strip comments from supported source files (keeps #! shebangs)
       --remove-empty-lines Drop blank and whitespace-only lines from every file
       --no-redact          Do not mask secrets
+      --no-redact-pii      Do not mask KVKK/BDDK PII (TCKN, TR_IBAN, card, email, phone)
 
 Size:
       --budget TOKENS      Keep the document within TOKENS (e.g. 50000 or 50k): the
@@ -134,6 +135,8 @@ const FLAG_OPTIONS = {
   '--remove-empty-lines': ['removeEmptyLines', true],
   '--redact': ['redact', true],
   '--no-redact': ['redact', false],
+  '--redact-pii': ['redactPII', true],
+  '--no-redact-pii': ['redactPII', false],
   '--copy': ['copy', true],
   '--quiet': ['quiet', true],
   '-q': ['quiet', true],
@@ -372,6 +375,7 @@ async function main() {
       removeEmptyLines: args.removeEmptyLines,
       compress: args.compress,
       redact: args.redact,
+      redactPII: args.redactPII,
       budget: args.budget,
       split: args.split,
       targetModel: args.targetModel,

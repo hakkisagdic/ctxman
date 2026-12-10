@@ -786,6 +786,11 @@ FILE: src/utils.js
   tokens, Stripe live keys, Google/OpenAI/Anthropic API keys, PEM private keys) are replaced
   with `[REDACTED:<type>]` and counted in the console output. Pass `--no-redact` to keep them.
 
+  KVKK/BDDK PII masking (`TCKN`, `TR_IBAN`, `CREDIT_CARD`, `TR_PHONE`, `EMAIL`, and git author
+  e-mail addresses while preserving author names) is also enabled by default on every export and
+  before sending text to `ctxman count --api`. Pass `--no-redact-pii` on the command line or set
+  `"redactPII": false` in `.ctxman/policy.json` or `~/.ctxman/config.json` to turn PII masking off.
+
 ### Use Cases
 
 1. **LLM Context Windows**: Paste entire codebase as single context

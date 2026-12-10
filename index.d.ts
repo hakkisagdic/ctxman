@@ -2431,6 +2431,19 @@ export function redactPII(
   text: string,
   options?: Record<string, unknown>
 ): { text: string; findings: string[]; counts: Record<string, number> };
+export function resolveRedactPII(options?: {
+  cliValue?: boolean;
+  policyValue?: boolean;
+  configValue?: boolean;
+}): boolean;
+export function applyRedaction(
+  text: string,
+  options?: { redactSecrets?: boolean; redactPII?: boolean }
+): { text: string; findings: string[] };
+export function redactGitAuthor(
+  author?: { name?: string | null; email?: string | null },
+  options?: { redactPII?: boolean; policyValue?: boolean; configValue?: boolean }
+): { name: string | null | undefined; email: string | null | undefined };
 export function isValidTCKN(digits: string): boolean;
 export function isValidLuhn(digits: string): boolean;
 export function formatRedactionSummary(counts: Record<string, number>): string;

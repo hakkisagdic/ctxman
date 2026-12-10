@@ -18,6 +18,7 @@ Options:
       --symbol NAME        Explicit symbol name inside target file
       --depth N            Maximum dependency hop depth (default: 2)
       --no-reviewers       Skip git history reviewer lookup
+      --no-redact-pii      Do not mask KVKK/BDDK PII (such as reviewer emails)
       --json               Output structured JSON instead of Markdown
   -h, --help               Show this help
 `);
@@ -28,6 +29,7 @@ function parseArgs(argv) {
     symbol: null,
     depth: 2,
     includeReviewers: true,
+    redactPII: undefined,
     json: false,
     help: false,
     positionals: [],
@@ -41,6 +43,10 @@ function parseArgs(argv) {
       opts.json = true;
     } else if (arg === '--no-reviewers') {
       opts.includeReviewers = false;
+    } else if (arg === '--no-redact-pii') {
+      opts.redactPII = false;
+    } else if (arg === '--redact-pii') {
+      opts.redactPII = true;
     } else if (arg === '--symbol' && i + 1 < argv.length) {
       opts.symbol = argv[++i];
     } else if (arg.startsWith('--symbol=')) {
@@ -91,6 +97,7 @@ function main() {
       symbol: args.symbol,
       depth: args.depth,
       includeReviewers: args.includeReviewers,
+      redactPII: args.redactPII,
     });
     if (args.json) {
       process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);

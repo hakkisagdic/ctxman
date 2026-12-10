@@ -59,10 +59,17 @@ function applyDigestPolicy(projectRoot, files, tokens, command) {
   return { files: kept, audit };
 }
 
+function parseRedactPIIFlag(args) {
+  const noIdx = args.lastIndexOf('--no-redact-pii');
+  const yesIdx = args.lastIndexOf('--redact-pii');
+  if (noIdx === -1 && yesIdx === -1) return undefined;
+  return yesIdx > noIdx;
+}
+
 /**
  * Generate GitIngest digest from token-analysis-report.json
  */
-function generateDigestFromReport(reportPath) {
+function generateDigestFromReport(reportPath, options = {}) {
   console.log('📄 Loading token analysis report...');
 
   if (!fs.existsSync(reportPath)) {
@@ -90,7 +97,10 @@ function generateDigestFromReport(reportPath) {
       reportTokens,
       'cli --gitingest-from-report'
     );
-    const formatter = new GitIngestFormatter(projectRoot, report.summary, guarded.files);
+    const formatter = new GitIngestFormatter(projectRoot, report.summary, guarded.files, {
+      redactSecrets: options.redactSecrets !== false,
+      redactPII: options.redactPII,
+    });
 
     const digestPath = path.join(process.cwd(), 'digest.txt');
     const digestSize = formatter.saveToFile(digestPath);
@@ -109,7 +119,7 @@ function generateDigestFromReport(reportPath) {
 /**
  * Generate GitIngest digest from llm-context.json
  */
-function generateDigestFromContext(contextPath) {
+function generateDigestFromContext(contextPath, options = {}) {
   console.log('📄 Loading LLM context file...');
 
   if (!fs.existsSync(contextPath)) {
@@ -164,7 +174,10 @@ function generateDigestFromContext(contextPath) {
       stats.totalTokens,
       'cli --gitingest-from-context'
     );
-    const formatter = new GitIngestFormatter(process.cwd(), stats, guarded.files);
+    const formatter = new GitIngestFormatter(process.cwd(), stats, guarded.files, {
+      redactSecrets: options.redactSecrets !== false,
+      redactPII: options.redactPII,
+    });
 
     const digestPath = path.join(process.cwd(), 'digest.txt');
     const digestSize = formatter.saveToFile(digestPath);
@@ -188,19 +201,27 @@ async function main(args = process.argv.slice(2)) {
     return;
   }
 
+  const redactOptions = {
+    redactSecrets: !args.includes('--no-redact'),
+    redactPII: parseRedactPIIFlag(args),
+  };
+
   // Handle --gitingest-from-report
   const reportFlagIndex = args.indexOf('--gitingest-from-report');
   if (reportFlagIndex !== -1) {
-    const reportPath = args[reportFlagIndex + 1] || 'token-analysis-report.json';
-    generateDigestFromReport(reportPath);
+    const nextArg = args[reportFlagIndex + 1];
+    const reportPath =
+      nextArg && !nextArg.startsWith('-') ? nextArg : 'token-analysis-report.json';
+    generateDigestFromReport(reportPath, redactOptions);
     return;
   }
 
   // Handle --gitingest-from-context
   const contextFlagIndex = args.indexOf('--gitingest-from-context');
   if (contextFlagIndex !== -1) {
-    const contextPath = args[contextFlagIndex + 1] || 'llm-context.json';
-    generateDigestFromContext(contextPath);
+    const nextArg = args[contextFlagIndex + 1];
+    const contextPath = nextArg && !nextArg.startsWith('-') ? nextArg : 'llm-context.json';
+    generateDigestFromContext(contextPath, redactOptions);
     return;
   }
 
@@ -211,6 +232,8 @@ async function main(args = process.argv.slice(2)) {
     contextToClipboard: args.includes('--context-clipboard'),
     methodLevel: args.includes('--method-level') || args.includes('-m'),
     gitingest: args.includes('--gitingest') || args.includes('-g'),
+    redactSecrets: redactOptions.redactSecrets,
+    redactPII: redactOptions.redactPII,
   };
 
   try {

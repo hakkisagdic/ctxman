@@ -42,6 +42,7 @@ Options:
   -o, --output FILE        Write to FILE instead of stdout
       --copy               Copy to the clipboard instead of stdout
       --no-redact          Do not mask secrets in signatures
+      --no-redact-pii      Do not mask KVKK/BDDK PII in signatures
   -q, --quiet              No summary on stderr
   -h, --help               Show this help
 
@@ -166,6 +167,12 @@ function parseArgs(argv) {
       case '--no-redact':
         options.redact = false;
         break;
+      case '--redact-pii':
+        options.redactPII = true;
+        break;
+      case '--no-redact-pii':
+        options.redactPII = false;
+        break;
       case '-q':
       case '--quiet':
         options.quiet = true;
@@ -243,6 +250,7 @@ async function main() {
         graph: options.graph,
         callGraph: options.callGraph,
         redact: options.redact,
+        redactPII: options.redactPII,
       })
     );
   } else if (options.repos.length > 0) {
@@ -260,6 +268,7 @@ async function main() {
       graph: options.graph,
       callGraph: options.callGraph,
       redact: options.redact,
+      redactPII: options.redactPII,
     });
   } else {
     const root = path.resolve(options.root ?? '.');
@@ -273,6 +282,7 @@ async function main() {
       graph: options.graph,
       callGraph: options.callGraph,
       redact: options.redact,
+      redactPII: options.redactPII,
     });
   }
 

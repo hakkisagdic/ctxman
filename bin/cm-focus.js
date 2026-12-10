@@ -48,6 +48,7 @@ Document & Size:
       --line-numbers       Number every line
       --compress           Keep signatures, replace function bodies with placeholders
       --no-redact          Do not mask secrets
+      --no-redact-pii      Do not mask KVKK/BDDK PII
       --target-model ID    Count with this model's tokenizer encoding and report fit
 
 Output:
@@ -119,6 +120,8 @@ const FLAG_OPTIONS = {
   '--compress': ['compress', true],
   '--redact': ['redact', true],
   '--no-redact': ['redact', false],
+  '--redact-pii': ['redactPII', true],
+  '--no-redact-pii': ['redactPII', false],
   '--copy': ['copy', true],
   '--quiet': ['quiet', true],
   '-q': ['quiet', true],
@@ -272,6 +275,7 @@ async function main() {
       lineNumbers: args.lineNumbers,
       compress: args.compress,
       redact: args.redact,
+      redactPII: args.redactPII,
       budget: args.budget,
       targetModel: args.targetModel,
       excludeFiles: output ? [output] : [],

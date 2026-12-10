@@ -33,6 +33,10 @@ async function main() {
   const chunkSize = args.includes('--chunk-size')
     ? parseInt(args[args.findIndex((arg) => arg === '--chunk-size') + 1])
     : null;
+  const redactSecrets = !args.includes('--no-redact');
+  const noPiiIdx = args.lastIndexOf('--no-redact-pii');
+  const yesPiiIdx = args.lastIndexOf('--redact-pii');
+  const redactPII = noPiiIdx === -1 && yesPiiIdx === -1 ? undefined : yesPiiIdx > noPiiIdx;
 
   try {
     console.log('╔════════════════════════════════════════════════════════╗');
@@ -61,6 +65,18 @@ async function main() {
     }
 
     // Generate GitIngest
+    const formatterOptions = {
+      redactSecrets,
+      ...(redactPII !== undefined ? { redactPII } : {}),
+      ...(chunkSize
+        ? {
+            chunking: {
+              enabled: true,
+              maxTokensPerChunk: chunkSize,
+            },
+          }
+        : {}),
+    };
     const options = {
       outputFile,
       branch,
@@ -68,14 +84,7 @@ async function main() {
       shallow,
       // Policy of the current directory and CTXMAN_POLICY (deny rules apply to the clone)
       policy: loadPolicy(process.cwd()),
-      formatterOptions: chunkSize
-        ? {
-            chunking: {
-              enabled: true,
-              maxTokensPerChunk: chunkSize,
-            },
-          }
-        : {},
+      formatterOptions,
     };
 
     const stats = await gitUtils.generateFromGitHub(url, options);
@@ -119,6 +128,8 @@ function printHelp() {
   console.log("  --keep-clone             Keep cloned repository (don't cleanup)");
   console.log('  --full-clone             Full clone (default: shallow)');
   console.log('  --chunk-size TOKENS      Enable chunking with max tokens per chunk');
+  console.log('  --no-redact              Do not mask secrets in the digest');
+  console.log('  --no-redact-pii          Do not mask KVKK/BDDK PII in the digest');
   console.log('  -h, --help               Show this help\n');
   console.log('URL Formats:');
   console.log('  https://github.com/owner/repo');

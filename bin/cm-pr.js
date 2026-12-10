@@ -39,6 +39,8 @@ const FLAG_OPTIONS = {
   '--with-tests': ['withTests', true],
   '--with-files': ['withFiles', true],
   '--no-redact': ['redact', false],
+  '--redact-pii': ['redactPII', true],
+  '--no-redact-pii': ['redactPII', false],
   '--copy': ['copy', true],
   '--json': ['style', 'json'],
   '--quiet': ['quiet', true],
@@ -178,6 +180,7 @@ Content:
                            files, then test contents, test paths, diffs, method sources,
                            the method list, commit bodies, the log, the file list
   --no-redact              Do not mask secrets (keys, tokens) in the output
+  --no-redact-pii          Do not mask KVKK/BDDK PII in the output
 
 Output:
   --style STYLE            markdown (default), xml or json
@@ -224,6 +227,7 @@ async function main() {
       withTests: args.withTests,
       withFiles: args.withFiles,
       redact: args.redact,
+      redactPII: args.redactPII,
       style: args.style,
       ask: args.ask,
       repos: args.repos.length > 0 ? args.repos.map((r) => path.resolve(cwd, r)) : undefined,

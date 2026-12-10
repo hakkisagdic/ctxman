@@ -12,6 +12,7 @@ Options:
       --root <dir>      Primary project root (default: cwd)
       --repo <dir>      Additional repository root for multi-repo workspace (repeatable)
   -n, --limit <n>       Maximum snippets to return (default: ${DEFAULT_ASK_LIMIT})
+      --no-redact-pii   Do not mask KVKK/BDDK PII in returned snippets
       --json            Output result as JSON
   -h, --help            Show this help
 `;
@@ -20,6 +21,8 @@ const OPTIONS = {
   root: { type: 'string' },
   repo: { type: 'string', multiple: true },
   limit: { type: 'string', short: 'n' },
+  'no-redact-pii': { type: 'boolean' },
+  'redact-pii': { type: 'boolean' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
 };
@@ -63,6 +66,11 @@ async function main() {
   const result = await askCodebase(rootDir, query, {
     repos: extraRepos,
     limit,
+    redactPII: values['no-redact-pii']
+      ? false
+      : values['redact-pii']
+        ? true
+        : undefined,
     onProgress: (event) => {
       if (values.json) return;
       if (event === 'indexing') {

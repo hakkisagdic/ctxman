@@ -66,6 +66,7 @@ Options:
   -o, --output <file>       Write the document to a file instead of stdout
       --copy                Copy the document to the clipboard instead of stdout
       --no-redact           Do not mask secrets (API keys, tokens, private keys)
+      --no-redact-pii       Do not mask KVKK/BDDK PII
   -h, --help                Show this help
 
 Examples:
@@ -100,6 +101,8 @@ const OPTIONS = {
   output: { type: 'string', short: 'o' },
   copy: { type: 'boolean' },
   'no-redact': { type: 'boolean' },
+  'no-redact-pii': { type: 'boolean' },
+  'redact-pii': { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
 };
 
@@ -219,6 +222,11 @@ async function main() {
       style: values.json ? 'json' : values.style,
       ask: values.ask,
       redact: !values['no-redact'],
+      redactPII: values['no-redact-pii']
+        ? false
+        : values['redact-pii']
+          ? true
+          : undefined,
       destination,
     });
   } catch (error) {

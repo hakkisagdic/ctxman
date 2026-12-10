@@ -418,6 +418,7 @@ function parseArguments(args) {
     methodLevel: args.includes('--method-level') || args.includes('-m'),
     gitingest: args.includes('--gitingest') || args.includes('-g'),
     redactSecrets: !args.includes('--no-redact'),
+    redactPII: parseRedactPIIFlag(args),
     respectIgnoreFiles: getRespectIgnoreFiles(args),
     aiSuggest: args.includes('--ai-suggest'), // FEAT-005: AI suggestions
 
@@ -454,6 +455,13 @@ function parseArguments(args) {
 
     projectRoot: process.cwd(),
   };
+}
+
+function parseRedactPIIFlag(args) {
+  const noIdx = args.lastIndexOf('--no-redact-pii');
+  const yesIdx = args.lastIndexOf('--redact-pii');
+  if (noIdx === -1 && yesIdx === -1) return undefined;
+  return yesIdx > noIdx;
 }
 
 function getOutputFormat(args) {
@@ -665,6 +673,7 @@ function printHelp() {
   console.log('  -m, --method-level       Enable method-level analysis');
   console.log('  -g, --gitingest          Generate GitIngest-style digest');
   console.log('  --no-redact              Keep API keys/tokens/private keys in the digest');
+  console.log('  --no-redact-pii          Do not mask KVKK/BDDK PII in exports');
   console.log('  --respect-ignore-files LIST');
   console.log('                           Also honour AI-tool ignore files: "all" or a list such');
   console.log('                           as .cursorignore,.aiexclude (see ctxman policy)');
