@@ -165,7 +165,7 @@ claude mcp add --scope user --transport stdio ctxman -- /usr/local/bin/node /usr
 $ ctxman mcp uninstall --client claude-desktop
 ```
 
-## Tools (20)
+## Tools (21)
 
 | Tool                    | Arguments                                                                                                                                                             | Returns                                                                                                                                          |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -189,6 +189,7 @@ $ ctxman mcp uninstall --client claude-desktop
 | `find_experts`          | `path`, `target`, `repos?`, `limit?`, `halfLifeDays?`, `style?`                                                                                                       | Expert Finder ("Who knows about this?"): blame share, recency-decayed commits & CODEOWNERS (`ctxman who`)                                        |
 | `query_knowledge_graph` | `path`, `query?`, `file?`, `depth?`, `limit?`, `refresh?`, `repos?`                                                                                                   | File nodes, method declarations, and import/dependency edges from `.ctxman/self-knowledge/index.sqlite`                                          |
 | `digest_read`           | `ref`, `lines?`, `grep?`, `storeDir?`, `repos?`                                                                                                                       | Read a stored work digest by id or path inside the digest store with line-range or regex filtering (`ctxman digest read`)                        |
+| `research`              | `path`, `query`, `sources?`, `budget?`, `limit?`, `repos?`                                                                                                            | Offline, policy-enforced, token-budgeted evidence search across code, git, chat, and notes (`ctxman research`)                                   |
 
 `explain_history` takes `patches?` (each commit's diff), `discussions?` (GitHub/GitLab PR, MR and
 issue threads referenced in commit history), `analyzer?` / `analyzerDb?` (institutional memory
@@ -235,7 +236,12 @@ escaping the store. Optional `lines` selects a 1-based inclusive range (`"A-B"` 
 compiles a JavaScript `RegExp` (falling back to literal matching on invalid syntax, capped at 200
 pattern chars and 500 matching lines); see [`ctxman digest`](digest.md).
 
-All 20 MCP tools (`analyze_codebase`, `generate_context`, `git_diff`, `search_code`, `list_methods`, `get_symbol`, `repo_map`, `pr_context`, `count_tokens`, `explain_history`, `pack_context`, `focus_context`, `check_policy`, `audit_log`, `ask_codebase`, `task_context`, `diagnose_failure`, `find_experts`, `query_knowledge_graph`, and `digest_read`) accept an optional
+`research` aggregates, deduplicates, secret-redacts, and budget-fits cited evidence across `code`
+(BM25 code search), `git` (local commit history), `chat` (policy-gated `keyflip` conversation
+search), and `notes` (`.ctxman/notes/`), returning the same structured JSON payload and
+`warnings[]` as `ctxman research --json`.
+
+All 21 MCP tools (`analyze_codebase`, `generate_context`, `git_diff`, `search_code`, `list_methods`, `get_symbol`, `repo_map`, `pr_context`, `count_tokens`, `explain_history`, `pack_context`, `focus_context`, `check_policy`, `audit_log`, `ask_codebase`, `task_context`, `diagnose_failure`, `find_experts`, `query_knowledge_graph`, `digest_read`, and `research`) accept an optional
 `repos` array of repository directories to run across a multi-repository workspace, prefixing paths with `<alias>/<path>` and enforcing each repository's `.ctxman/policy.json` independently. When `--root` is active, every entry in
 `repos` (and `analyzerDb` on `explain_history`) must also resolve inside the sandbox root.
 

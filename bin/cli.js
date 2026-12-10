@@ -129,6 +129,11 @@ async function main() {
     return;
   }
 
+  if (command === 'research') {
+    runSubcommand('./cm-research.js', args.slice(1));
+    return;
+  }
+
   if (args.includes('--help') || args.includes('-h')) {
     printHelp();
     return;
@@ -759,6 +764,14 @@ function printHelp() {
   console.log('    --repo DIR             Additional repository root for workspace (repeatable)');
   console.log('    --stdin                Read failure log or stack trace from stdin');
   console.log('    --budget TOKENS        Token budget (default: 24000)');
+  console.log('    --json                 Output in JSON format');
+  console.log();
+  console.log('Offline Research:');
+  console.log('  research "<query>" [dir] Aggregate cited evidence across code, git, chat, notes');
+  console.log('    --sources LIST         Sources: code,git,chat,notes (default: all)');
+  console.log('    --budget TOKENS        Token budget (default: 1500)');
+  console.log('    -n, --limit N          Maximum citations (default: 10)');
+  console.log('    --repo DIR             Additional repository root for workspace (repeatable)');
   console.log('    --json                 Output in JSON format');
   console.log();
   console.log('Platform Features (v3.0.0):');

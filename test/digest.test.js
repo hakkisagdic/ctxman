@@ -365,7 +365,7 @@ describe('ctxman digest (slice 1)', () => {
     expect(badReadRes.code).toBe(1);
   });
 
-  it('exposes MCP digest_read tool (20 total) and enforces store containment', async () => {
+  it('exposes MCP digest_read tool (21 total) and enforces store containment', async () => {
     const content = makeLinesText(400);
     writeDigest('t1', content, { storeDir });
 
@@ -384,7 +384,7 @@ describe('ctxman digest (slice 1)', () => {
     const callToolHandler = handlerValues[6];
 
     const { tools } = await listToolsHandler({});
-    expect(tools).toHaveLength(20);
+    expect(tools).toHaveLength(21);
     const digestTool = tools.find((t) => t.name === 'digest_read');
     expect(digestTool).toBeDefined();
     expect(digestTool.inputSchema.properties).toHaveProperty('ref');

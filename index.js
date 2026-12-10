@@ -233,6 +233,15 @@ import {
 // Work & session digests (`ctxman digest`)
 import { writeDigest, readDigest, listDigests } from './lib/context/digest.js';
 
+// Offline cited research (`ctxman research`)
+import {
+  research,
+  ResearchError,
+  RESEARCH_SOURCES,
+  DEFAULT_RESEARCH_BUDGET,
+  DEFAULT_RESEARCH_LIMIT,
+} from './lib/research/index.js';
+
 // Search, symbol lookup, token counting, RAG & export policy
 import { searchProject } from './lib/search/bm25.js';
 import { hybridSearch } from './lib/search/hybrid.js';
@@ -500,6 +509,13 @@ export {
   writeDigest,
   readDigest,
   listDigests,
+
+  // Offline cited research (`ctxman research`)
+  research,
+  ResearchError,
+  RESEARCH_SOURCES,
+  DEFAULT_RESEARCH_BUDGET,
+  DEFAULT_RESEARCH_LIMIT,
 
   // Search, symbols, counting, RAG & policy
   searchProject,

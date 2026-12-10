@@ -3271,3 +3271,51 @@ export function linkChatToCode<T extends Record<string, unknown>>(
   parts: T[],
   options?: LinkChatToCodeOptions
 ): Promise<Array<T & { links: EvidenceLink[] }>>;
+
+export type ResearchSourceName = 'code' | 'git' | 'chat' | 'notes';
+
+export const RESEARCH_SOURCES: readonly ResearchSourceName[];
+export const DEFAULT_RESEARCH_BUDGET: number;
+export const DEFAULT_RESEARCH_LIMIT: number;
+
+export class ResearchError extends Error {
+  code: 'INVALID_OPTION' | 'ROOT_NOT_FOUND' | 'POLICY_DENIED';
+  exitCode: number;
+  constructor(code: 'INVALID_OPTION' | 'ROOT_NOT_FOUND' | 'POLICY_DENIED', message: string);
+}
+
+export interface ResearchOptions {
+  sources?: ResearchSourceName | string | ResearchSourceName[];
+  budget?: number;
+  limit?: number;
+  style?: 'markdown' | 'json';
+  repos?: Array<string | { path: string; alias?: string }>;
+  timeoutMs?: number;
+  redactPII?: boolean;
+  env?: NodeJS.ProcessEnv;
+  chatBin?: string;
+  chatExecFile?: (...args: unknown[]) => unknown;
+  notesSource?: EvidenceSource;
+  evidenceSources?: EvidenceSource[];
+  destination?: string;
+}
+
+export interface ResearchResult {
+  query: string;
+  sources: ResearchSourceName[];
+  repos?: Array<{ alias: string; root: string }>;
+  budget: number;
+  limit: number;
+  tokens: number;
+  omitted: number;
+  citations: Evidence[];
+  warnings: string[];
+  style: 'markdown' | 'json';
+  text: string;
+}
+
+export function research(
+  root: string,
+  query: string,
+  options?: ResearchOptions
+): Promise<ResearchResult>;
