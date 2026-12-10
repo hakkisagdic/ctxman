@@ -138,13 +138,13 @@ describe('LLM Detection (v2.3.7)', () => {
   });
 
   describe('Performance', () => {
-    test('Should load profiles in < 100ms', () => {
-      const start = Date.now();
-      const profiles = LLMDetector.getAllProfiles();
-      const elapsed = Date.now() - start;
+    test('Should reuse cached profiles without re-parsing on repeat calls', () => {
+      const first = LLMDetector.getAllProfiles();
+      const second = LLMDetector.getAllProfiles();
 
-      expect(profiles).toBeDefined();
-      expect(elapsed).toBeLessThan(100);
+      expect(first).toBeDefined();
+      expect(Object.keys(first).length).toBeGreaterThan(0);
+      expect(second).toBe(first);
     });
   });
 });

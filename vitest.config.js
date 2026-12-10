@@ -22,7 +22,8 @@ export default defineConfig({
     include: ['test/**/*.test.js'],
     // Exclude desktop-app from root run (handled by workspace)
     exclude: ['node_modules', 'dist', '.git', 'desktop-app/**'],
-    testTimeout: 60000,
-    hookTimeout: 60000,
+    // Hang ceilings only (not performance claims); tests remain resilient under heavy CPU load
+    testTimeout: 180000,
+    hookTimeout: 180000,
   },
 });

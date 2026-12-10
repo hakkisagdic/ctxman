@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { auditUnboundedPagination } from '../index.js';
+import { scaled } from './helpers/load-scale.js';
 
 describe('F20-4: Unbounded Pagination Auditor (auditUnboundedPagination)', () => {
   describe('unbounded-find detection', () => {
@@ -288,20 +289,50 @@ describe('F20-4: Unbounded Pagination Auditor (auditUnboundedPagination)', () =>
       ]);
     });
 
-    it('processes a 5,000-line file linearly without timeout', () => {
-      const lines = Array.from({ length: 4997 }, (_, idx) => `// benign line ${idx + 1}`);
-      lines.push('const rows = await prisma.user.findMany({ where: { active: true } });');
-      lines.push("const sql = 'SELECT * FROM audit_logs';");
-      lines.push('const limit = req.query.limit;');
-      const content = lines.join('\n');
+    it(
+      'processes a 5,000-line file linearly without timeout',
+      () => {
+        const makeContent = (totalLines) => {
+          const lines = Array.from({ length: totalLines - 3 }, (_, idx) => `// benign line ${idx + 1}`);
+          lines.push('const rows = await prisma.user.findMany({ where: { active: true } });');
+          lines.push("const sql = 'SELECT * FROM audit_logs';");
+          lines.push('const limit = req.query.limit;');
+          return lines.join('\n');
+        };
+        const smallContent = makeContent(625);
+        const fullContent = makeContent(5000);
 
-      const started = Date.now();
-      const report = auditUnboundedPagination({ files: [{ path: 'src/large.js', content }] });
-      const elapsedMs = Date.now() - started;
+        const runBatch = (content, reps) => {
+          const cpuStart = process.cpuUsage();
+          let lastReport = null;
+          for (let r = 0; r < reps; r++) {
+            lastReport = auditUnboundedPagination({ files: [{ path: 'src/large.js', content }] });
+          }
+          const cpuDelta = process.cpuUsage(cpuStart);
+          return { cpuMs: (cpuDelta.user + cpuDelta.system) / 1000, report: lastReport };
+        };
 
-      expect(report.findingsCount).toBe(3);
-      expect(report.findings.map((f) => f.line)).toEqual([4998, 4999, 5000]);
-      expect(elapsedMs).toBeLessThan(2000);
-    });
+        // Warm up JIT on 1/8 input before timing
+        runBatch(smallContent, 1);
+
+        const REPS = 10;
+        let bestSmallMs = Number.POSITIVE_INFINITY;
+        let bestFullMs = Number.POSITIVE_INFINITY;
+        let report = null;
+        for (let i = 0; i < 3; i++) {
+          const small = runBatch(smallContent, REPS);
+          const full = runBatch(fullContent, REPS);
+          bestSmallMs = Math.min(bestSmallMs, small.cpuMs);
+          bestFullMs = Math.min(bestFullMs, full.cpuMs);
+          report = full.report;
+        }
+
+        expect(report.findingsCount).toBe(3);
+        expect(report.findings.map((f) => f.line)).toEqual([4998, 4999, 5000]);
+        // Linear scales ~8x from 625 to 5000 lines; quadratic scales ~64x.
+        expect(bestFullMs / Math.max(bestSmallMs, 0.5)).toBeLessThan(24);
+      },
+      scaled(60_000)
+    );
   });
 });

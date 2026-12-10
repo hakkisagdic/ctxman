@@ -9,6 +9,7 @@ import * as API from '../index.js';
 import TokenUtils from '../lib/utils/token-utils.js';
 import MCPServer from '../lib/api/mcp/server.js';
 import { cleanGitEnv } from './helpers/git-env.js';
+import { scaled } from './helpers/load-scale.js';
 
 const CLI = fileURLToPath(new URL('../bin/cli.js', import.meta.url));
 const AWS_KEY = 'AKIAABCDEFGHIJKLMNOP';
@@ -193,7 +194,7 @@ describe('ctxman why', () => {
     repo = fs.mkdtempSync(path.join(os.tmpdir(), 'ctxman-why-'));
     outside = fs.mkdtempSync(path.join(os.tmpdir(), 'ctxman-why-outside-'));
     createShop(repo);
-  });
+  }, scaled(60_000));
 
   afterAll(() => {
     fs.rmSync(repo, { recursive: true, force: true });
@@ -204,7 +205,7 @@ describe('ctxman why', () => {
     let result;
     beforeAll(async () => {
       result = await why('src/cart.js:total');
-    });
+    }, scaled(60_000));
 
     it('resolves the symbol to its line range, doc comment included', () => {
       const { target } = result.data;
@@ -743,64 +744,88 @@ describe('ctxman why', () => {
         env: { ...process.env, ...env },
       });
 
-    it('prints its own help', () => {
-      const result = run(['--help']);
-      expect(result.status).toBe(0);
-      expect(result.stdout).toContain('Usage: ctxman why <target> [options]');
-    });
+    it(
+      'prints its own help',
+      () => {
+        const result = run(['--help']);
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('Usage: ctxman why <target> [options]');
+      },
+      scaled(60_000)
+    );
 
-    it('writes the document to stdout and a summary to stderr', () => {
-      const result = run(['src/cart.js:total']);
-      expect(result.status).toBe(0);
-      expect(result.stdout.startsWith('# Why: `total` in `src/cart.js`')).toBe(true);
-      expect(result.stdout).not.toContain('[INFO]');
-      expect(result.stderr).toContain('ctxman why: src/cart.js:total (lines 7-14): 3 commits');
-    });
+    it(
+      'writes the document to stdout and a summary to stderr',
+      () => {
+        const result = run(['src/cart.js:total']);
+        expect(result.status).toBe(0);
+        expect(result.stdout.startsWith('# Why: `total` in `src/cart.js`')).toBe(true);
+        expect(result.stdout).not.toContain('[INFO]');
+        expect(result.stderr).toContain('ctxman why: src/cart.js:total (lines 7-14): 3 commits');
+      },
+      scaled(60_000)
+    );
 
-    it('resolves paths from the current directory', () => {
-      const result = run(
-        ['shipping.py:flat_fee', '--json', '--limit', '1'],
-        path.join(repo, 'src')
-      );
-      expect(result.status).toBe(0);
-      const parsed = JSON.parse(result.stdout);
-      expect(parsed.target.path).toBe('src/shipping.py');
-      expect(parsed.history.commits).toHaveLength(1);
-    });
+    it(
+      'resolves paths from the current directory',
+      () => {
+        const result = run(
+          ['shipping.py:flat_fee', '--json', '--limit', '1'],
+          path.join(repo, 'src')
+        );
+        expect(result.status).toBe(0);
+        const parsed = JSON.parse(result.stdout);
+        expect(parsed.target.path).toBe('src/shipping.py');
+        expect(parsed.history.commits).toHaveLength(1);
+      },
+      scaled(60_000)
+    );
 
-    it('accepts a budget written as 1k', () => {
-      const result = run(['src/cart.js:total', '--budget', '1k']);
-      expect(result.status).toBe(0);
-      expect(TokenUtils.calculate(result.stdout, 'why.md')).toBeLessThanOrEqual(1000);
-      expect(result.stderr).toContain('of 1,000 tokens');
-    });
+    it(
+      'accepts a budget written as 1k',
+      () => {
+        const result = run(['src/cart.js:total', '--budget', '1k']);
+        expect(result.status).toBe(0);
+        expect(TokenUtils.calculate(result.stdout, 'why.md')).toBeLessThanOrEqual(1000);
+        expect(result.stderr).toContain('of 1,000 tokens');
+      },
+      scaled(60_000)
+    );
 
-    it('writes a file with -o and keeps stdout empty', () => {
-      const out = path.join(outside, 'why.xml');
-      const result = run(['src/cart.js#L3-L5', '--style', 'xml', '-o', out, '--budget', '2000']);
-      expect(result.status).toBe(0);
-      expect(result.stdout).toBe('');
-      expect(fs.readFileSync(out, 'utf-8')).toContain('<why_context generator="ctxman why">');
-      expect(result.stderr).toContain('Wrote');
-    });
+    it(
+      'writes a file with -o and keeps stdout empty',
+      () => {
+        const out = path.join(outside, 'why.xml');
+        const result = run(['src/cart.js#L3-L5', '--style', 'xml', '-o', out, '--budget', '2000']);
+        expect(result.status).toBe(0);
+        expect(result.stdout).toBe('');
+        expect(fs.readFileSync(out, 'utf-8')).toContain('<why_context generator="ctxman why">');
+        expect(result.stderr).toContain('Wrote');
+      },
+      scaled(60_000)
+    );
 
-    it('reports errors with exit codes', () => {
-      const outsideRepo = run(['../x.js']);
-      expect(outsideRepo.status).toBe(1);
-      expect(outsideRepo.stderr).toContain('outside the repository');
+    it(
+      'reports errors with exit codes',
+      () => {
+        const outsideRepo = run(['../x.js']);
+        expect(outsideRepo.status).toBe(1);
+        expect(outsideRepo.stderr).toContain('outside the repository');
 
-      const unknownOption = run(['src/cart.js', '--bogus']);
-      expect(unknownOption.status).toBe(2);
+        const unknownOption = run(['src/cart.js', '--bogus']);
+        expect(unknownOption.status).toBe(2);
 
-      const badRef = run(['src/cart.js', '--rev=--output=/tmp/x']);
-      expect(badRef.status).toBe(2);
-      expect(badRef.stderr).toContain('Invalid git reference');
+        const badRef = run(['src/cart.js', '--rev=--output=/tmp/x']);
+        expect(badRef.status).toBe(2);
+        expect(badRef.stderr).toContain('Invalid git reference');
 
-      const notRepo = run(['x.js'], outside, { GIT_CEILING_DIRECTORIES: path.dirname(outside) });
-      expect(notRepo.status).toBe(1);
-      expect(notRepo.stderr).toContain('Not a git repository');
-      expect(notRepo.stdout).toBe('');
-    });
+        const notRepo = run(['x.js'], outside, { GIT_CEILING_DIRECTORIES: path.dirname(outside) });
+        expect(notRepo.status).toBe(1);
+        expect(notRepo.stderr).toContain('Not a git repository');
+        expect(notRepo.stdout).toBe('');
+      },
+      scaled(60_000)
+    );
   });
 });
 
@@ -826,7 +851,7 @@ describe('explainHistory under an export policy', () => {
     write('src/app.js', 'export const a = 2;\n');
     write('secrets/db.txt', 'password-two\n');
     git('commit', '-qam', 'change both');
-  });
+  }, scaled(60_000));
 
   afterAll(() => {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -842,13 +867,17 @@ describe('explainHistory under an export policy', () => {
     expect(result.text).not.toContain('password');
   });
 
-  it('exits with code 3 from the CLI', () => {
-    const run = spawnSync(process.execPath, [CLI, 'why', 'secrets/db.txt'], {
-      cwd: dir,
-      encoding: 'utf8',
-    });
+  it(
+    'exits with code 3 from the CLI',
+    () => {
+      const run = spawnSync(process.execPath, [CLI, 'why', 'secrets/db.txt'], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
 
-    expect(run.status).toBe(3);
-    expect(run.stderr).toContain('denied by the export policy');
-  });
+      expect(run.status).toBe(3);
+      expect(run.stderr).toContain('denied by the export policy');
+    },
+    scaled(60_000)
+  );
 });

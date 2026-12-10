@@ -10,11 +10,12 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import Module, { createRequire } from 'module';
+import { scaled } from './helpers/load-scale.js';
 
 const CLI = path.resolve('bin/cli.js');
 const EXTENSION = path.resolve('ide/vscode/extension.js');
 // The extension waits up to 60 s for the CLI; give up well before the test timeout
-const KILL_AFTER_MS = 45000;
+const KILL_AFTER_MS = scaled(45_000);
 
 function loadExtension(fakeVscode, onSpawn) {
   const fakeChildProcess = {
@@ -130,7 +131,8 @@ describe('VS Code extension -> CLI contract', () => {
     const total = Number(printed.replace(/\D/g, ''));
     expect(total).toBeGreaterThan(999);
     expect(messages).toContain(`Generated ${total.toLocaleString()} tokens`);
-  }, 60000);
+  }, scaled(60_000));
+});
 });
 
 describe('VS Code extension command line', () => {

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { detectAiCodeSmells, auditSsrfEgressSafety } from '../index.js';
+import { scaled } from './helpers/load-scale.js';
 
 describe('F20-2: AI Code Smells Detector (detectAiCodeSmells)', () => {
   describe('empty-catch detection', () => {
@@ -298,27 +299,52 @@ describe('F20-2: AI Code Smells Detector (detectAiCodeSmells)', () => {
       expect(report.findings[0]).toMatchObject({ type: 'placeholder-todo', line: 3 });
     });
 
-    it('stays linear on 1 MB comment-heavy and finding-heavy inputs', () => {
-      const MB = 1024 * 1024;
-      const fill = (unit) => unit.repeat(Math.ceil(MB / unit.length));
-      const inputs = [
-        `/*\n${fill(' * TODO note about this thing\n')}*/\n`,
-        `// ${fill('TODO ')}\n`,
-        fill('try { x() } catch (e) {}\n'),
-      ];
+    it(
+      'stays linear on 1 MB comment-heavy and finding-heavy inputs',
+      () => {
+        const MB = 1024 * 1024;
+        const makeInputs = (bytes) => {
+          const fill = (unit) => unit.repeat(Math.ceil(bytes / unit.length));
+          return [
+            `/*\n${fill(' * TODO note about this thing\n')}*/\n`,
+            `// ${fill('TODO ')}\n`,
+            fill('try { x() } catch (e) {}\n'),
+          ];
+        };
+        const smallInputs = makeInputs(MB / 8);
+        const fullInputs = makeInputs(MB);
 
-      const started = Date.now();
-      const reports = inputs.map((content) =>
-        detectAiCodeSmells({ files: [{ path: 'big.js', content }] })
-      );
-      const elapsedMs = Date.now() - started;
+        const runBatch = (batch) => {
+          const cpuStart = process.cpuUsage();
+          const batchReports = batch.map((content) =>
+            detectAiCodeSmells({ files: [{ path: 'big.js', content }] })
+          );
+          const cpuDelta = process.cpuUsage(cpuStart);
+          return { cpuMs: (cpuDelta.user + cpuDelta.system) / 1000, reports: batchReports };
+        };
 
-      expect(reports[0].findingsCount).toBe(0);
-      expect(reports[1].findingsCount).toBe(0);
-      expect(reports[2].findingsCount).toBe(Math.ceil(MB / 25));
-      expect(reports[2].findings.at(-1).line).toBe(Math.ceil(MB / 25));
-      // The quadratic version took 6.7 s, 58 s and 54 s on these inputs; linear is ~0.1 s in total.
-      expect(elapsedMs).toBeLessThan(3000);
-    });
+        // Warm up JIT on 1/8 input before timing
+        runBatch(smallInputs);
+
+        let bestSmallMs = Number.POSITIVE_INFINITY;
+        let bestFullMs = Number.POSITIVE_INFINITY;
+        let reports = null;
+        for (let i = 0; i < 3; i++) {
+          const small = runBatch(smallInputs);
+          const full = runBatch(fullInputs);
+          bestSmallMs = Math.min(bestSmallMs, small.cpuMs);
+          bestFullMs = Math.min(bestFullMs, full.cpuMs);
+          reports = full.reports;
+        }
+
+        expect(reports[0].findingsCount).toBe(0);
+        expect(reports[1].findingsCount).toBe(0);
+        expect(reports[2].findingsCount).toBe(Math.ceil(MB / 25));
+        expect(reports[2].findings.at(-1).line).toBe(Math.ceil(MB / 25));
+        // Linear scales ~8x from 1/8 MB to 1 MB; quadratic scales ~64x.
+        expect(bestFullMs / Math.max(bestSmallMs, 0.5)).toBeLessThan(24);
+      },
+      scaled(60_000)
+    );
   });
 });

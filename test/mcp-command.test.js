@@ -5,6 +5,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { parseServerArgs } from '../lib/api/mcp/start.js';
+import { scaled } from './helpers/load-scale.js';
 
 const CLI = fileURLToPath(new URL('../bin/cli.js', import.meta.url));
 
@@ -23,10 +24,11 @@ function mcpSession(args, requests, { cwd, env = {} } = {}) {
     const stray = [];
     let buffer = '';
     let stderr = '';
+    const timeoutMs = scaled(45_000);
     const timer = setTimeout(() => {
       child.kill();
-      reject(new Error(`no complete MCP session within 45s; stderr: ${stderr}`));
-    }, 45000);
+      reject(new Error(`no complete MCP session within ${timeoutMs}ms; stderr: ${stderr}`));
+    }, timeoutMs);
 
     const messages = [
       {
@@ -285,7 +287,7 @@ describe('ctxman mcp', () => {
     const suggestion = toolText(responses.get(4));
     expect(suggestion.match).toBe('none');
     expect(suggestion.suggestions[0].name).toBe('addNumbers');
-  }, 60000);
+  }, scaled(60_000));
 
   it('confines tools to --root and to CTXMAN_MCP_ROOT', async () => {
     const outside = {
@@ -313,5 +315,5 @@ describe('ctxman mcp', () => {
       });
       expect(stderr).toContain(`confined to ${project}`);
     }
-  }, 60000);
+  }, scaled(60_000));
 });

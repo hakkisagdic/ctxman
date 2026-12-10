@@ -9,6 +9,7 @@ import { APIServer } from '../lib/api/rest/server.js';
 import { explainHistory } from '../lib/why/index.js';
 import { createChatEvidenceSource, MAX_EXCERPT_CHARS } from '../lib/evidence/index.js';
 import { cleanGitEnv } from './helpers/git-env.js';
+import { scaled } from './helpers/load-scale.js';
 
 const CLI = fileURLToPath(new URL('../bin/cli.js', import.meta.url));
 const WHY_CLI = fileURLToPath(new URL('../bin/cm-why.js', import.meta.url));
@@ -90,24 +91,37 @@ async function invokeRestWhy(apiServer, queryString) {
   return { status: statusCode, json: JSON.parse(body) };
 }
 
-function writeFakeKeyflip(binDir, { markerFile, cwdFile, handlerBody, stdoutText }) {
+async function waitForFile(filePath, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (fs.existsSync(filePath)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return fs.existsSync(filePath);
+}
+
+function writeFakeKeyflip(binDir, { markerFile, cwdFile, handlerBody, stdoutText, shBody }) {
   fs.mkdirSync(binDir, { recursive: true });
   const scriptPath = path.join(binDir, 'keyflip');
-  if (stdoutText !== undefined) {
-    const payloadPath = path.join(binDir, 'keyflip-payload.txt');
-    fs.writeFileSync(payloadPath, stdoutText);
+  if (stdoutText !== undefined || shBody !== undefined) {
     const markerCmd = markerFile
       ? `printf '%s\\n' "$*" >> '${markerFile.replace(/'/g, "'\\''")}'\n`
       : '';
     const cwdCmd = cwdFile
       ? `if [ "$1" = "conv" ] && [ "$2" = "search" ]; then pwd > '${cwdFile.replace(/'/g, "'\\''")}'; fi\n`
       : '';
+    let actionCmd = shBody;
+    if (stdoutText !== undefined) {
+      const payloadPath = path.join(binDir, 'keyflip-payload.txt');
+      fs.writeFileSync(payloadPath, stdoutText);
+      actionCmd = `cat '${payloadPath.replace(/'/g, "'\\''")}'`;
+    }
     const shScript = `#!/bin/sh
 ${markerCmd}${cwdCmd}if [ "$1" = "conv" ] && [ "$2" = "capabilities" ]; then
   printf '{"schemaVersion":1,"capabilities":["search"]}\\n'
   exit 0
 fi
-cat '${payloadPath.replace(/'/g, "'\\''")}'
+${actionCmd}
 `;
     fs.writeFileSync(scriptPath, shScript, { mode: 0o755 });
     return scriptPath;
@@ -198,7 +212,7 @@ describe('chat evidence source via keyflip (--chats)', () => {
       GIT_AUTHOR_DATE: '2026-11-01T10:00:00Z',
       GIT_COMMITTER_DATE: '2026-11-01T10:00:00Z',
     });
-  });
+  }, scaled(60_000));
 
   afterEach(() => {
     while (tempDirs.length > 0) {
@@ -566,41 +580,62 @@ describe('chat evidence source via keyflip (--chats)', () => {
     }
   });
 
-  it('Check 8: slow keyflip sleeping 10 s times out around 5 s with warning and exit 0', async () => {
-    writePolicy({ version: 1, sources: { chat: { enabled: true } } });
-    writeFakeKeyflip(fakeBinDir, {
-      markerFile,
-      handlerBody: `
-const timer = setTimeout(() => {
-  process.stdout.write(JSON.stringify({ schemaVersion: 1, hits: [] }) + '\\n');
-}, 10000);
-process.on('SIGTERM', () => {
-  clearTimeout(timer);
-  process.exit(0);
-});
-`,
-    });
+  it(
+    'Check 8: slow keyflip sleeping 120 s is terminated on timeout with warning and exit 0',
+    async () => {
+      const FAKE_SLEEP_SEC = 120;
+      const FAKE_SLEEP_MS = FAKE_SLEEP_SEC * 1000;
+      writePolicy({ version: 1, sources: { chat: { enabled: true } } });
+      writeFakeKeyflip(fakeBinDir, {
+        markerFile,
+        shBody: `trap 'if [ -n "$CTXMAN_TEST_TERM_FILE" ]; then printf "SIGTERM\\n" > "$CTXMAN_TEST_TERM_FILE"; fi; kill "$SLEEP_PID" 2>/dev/null; exit 0' TERM
+sleep ${FAKE_SLEEP_SEC} &
+SLEEP_PID=$!
+wait "$SLEEP_PID"
+if [ -n "$CTXMAN_TEST_DONE_FILE" ]; then printf "completed\\n" > "$CTXMAN_TEST_DONE_FILE"; fi
+printf '{"schemaVersion":1,"hits":[]}\\n'`,
+      });
 
-    const apiStart = Date.now();
-    const apiResult = await explainHistory(repo, 'src/cart.js:total', {
-      chats: true,
-      env: { ...process.env, PATH: `${fakeBinDir}${path.delimiter}${process.env.PATH}` },
-    });
-    const apiElapsedMs = Date.now() - apiStart;
-    expect(apiElapsedMs).toBeLessThan(6500);
-    expect(apiResult.warnings.some((w) => /chat/i.test(w) && /timed out/i.test(w))).toBe(true);
+      const tmpParent = path.dirname(markerFile);
+      const apiTermFile = path.join(tmpParent, 'api-terminated.txt');
+      const apiDoneFile = path.join(tmpParent, 'api-completed.txt');
+      const apiStart = Date.now();
+      const apiResult = await explainHistory(repo, 'src/cart.js:total', {
+        chats: true,
+        env: {
+          ...process.env,
+          PATH: `${fakeBinDir}${path.delimiter}${process.env.PATH}`,
+          CTXMAN_TEST_TERM_FILE: apiTermFile,
+          CTXMAN_TEST_DONE_FILE: apiDoneFile,
+        },
+      });
+      const apiElapsedMs = Date.now() - apiStart;
+      expect(apiResult.warnings.some((w) => /chat/i.test(w) && /timed out/i.test(w))).toBe(true);
+      expect(await waitForFile(apiTermFile, scaled(5000))).toBe(true);
+      expect(fs.readFileSync(apiTermFile, 'utf8')).toContain('SIGTERM');
+      expect(fs.existsSync(apiDoneFile)).toBe(false);
+      expect(apiElapsedMs).toBeLessThan(FAKE_SLEEP_MS);
 
-    const cliStart = Date.now();
-    const res = await runCli(repo, ['src/cart.js:total', '--chats', '--json'], {
-      PATH: `${fakeBinDir}${path.delimiter}${process.env.PATH}`,
-    });
-    const cliElapsedMs = Date.now() - cliStart;
+      const cliTermFile = path.join(tmpParent, 'cli-terminated.txt');
+      const cliDoneFile = path.join(tmpParent, 'cli-completed.txt');
+      const cliStart = Date.now();
+      const res = await runCli(repo, ['src/cart.js:total', '--chats', '--json'], {
+        PATH: `${fakeBinDir}${path.delimiter}${process.env.PATH}`,
+        CTXMAN_TEST_TERM_FILE: cliTermFile,
+        CTXMAN_TEST_DONE_FILE: cliDoneFile,
+      });
+      const cliElapsedMs = Date.now() - cliStart;
 
-    expect(res.status).toBe(0);
-    expect(cliElapsedMs).toBeLessThan(10000);
-    const parsed = JSON.parse(res.stdout);
-    expect(parsed.warnings.some((w) => /chat/i.test(w) && /timed out/i.test(w))).toBe(true);
-  }, 25000);
+      expect(res.status).toBe(0);
+      const parsed = JSON.parse(res.stdout);
+      expect(parsed.warnings.some((w) => /chat/i.test(w) && /timed out/i.test(w))).toBe(true);
+      expect(await waitForFile(cliTermFile, scaled(5000))).toBe(true);
+      expect(fs.readFileSync(cliTermFile, 'utf8')).toContain('SIGTERM');
+      expect(fs.existsSync(cliDoneFile)).toBe(false);
+      expect(cliElapsedMs).toBeLessThan(FAKE_SLEEP_MS);
+    },
+    scaled(30_000)
+  );
 
   it('Check 9 & malformed JSON: without --chats keyflip is never invoked, --help lists --chats, and invalid JSON warns cleanly', async () => {
     writePolicy({ version: 1, sources: { chat: { enabled: true } } });

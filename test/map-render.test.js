@@ -7,6 +7,7 @@ import TokenUtils from '../lib/utils/token-utils.js';
 import { renderRepoMap } from '../lib/map/index.js';
 import * as API from '../index.js';
 import { cleanGitEnv } from './helpers/git-env.js';
+import { scaled } from './helpers/load-scale.js';
 
 /** A small JavaScript project: lib/log.js is imported by everything */
 const FILES = {
@@ -80,7 +81,7 @@ describe('renderRepoMap', () => {
       fs.mkdirSync(path.dirname(path.join(root, relativePath)), { recursive: true });
       fs.writeFileSync(path.join(root, relativePath), `${content}\n`);
     }
-  });
+  }, scaled(60_000));
 
   afterAll(() => {
     fs.rmSync(root, { recursive: true, force: true });
@@ -273,7 +274,7 @@ describe('renderRepoMap with git history', () => {
     commit('a.js', 'export function a() {\n  return 1;\n}\n');
     commit('b.js', 'export function b() {\n  return 1;\n}\n');
     for (let i = 2; i <= 5; i++) commit('b.js', `export function b() {\n  return ${i};\n}\n`);
-  });
+  }, scaled(60_000));
 
   afterAll(() => {
     fs.rmSync(root, { recursive: true, force: true });

@@ -11,6 +11,7 @@ import { createChatEvidenceSource, linkChatToCode } from '../lib/evidence/index.
 import { explainHistory } from '../lib/why/index.js';
 import { cleanGitEnv } from './helpers/git-env.js';
 import { buildFixtureRepo } from './fixtures/chat-link/build-fixture-repo.js';
+import { scaled } from './helpers/load-scale.js';
 
 const WHY_CLI = fileURLToPath(new URL('../bin/cm-why.js', import.meta.url));
 const FIXTURE_DIR = path.dirname(
@@ -444,39 +445,69 @@ describe('chat-code-linker (U-04)', () => {
     expect(recall).toBeGreaterThanOrEqual(0.7);
   });
 
-  it('Check 8: links 1000 synthetic parts in under 2 seconds without spawning git for known SHAs', async () => {
-    const c1 = fixture.commits[0];
-    const c3 = fixture.commits[2];
-    const syntheticParts = Array.from({ length: 1000 }, (_, i) => ({
-      id: `chat:perf-${i}#0`,
-      timestamp: i % 5 === 0 ? '2026-10-20T14:00:00Z' : '2026-11-10T10:00:00Z',
-      title: `Perf synthetic entry ${i}`,
-      excerpt:
-        i % 3 === 0
-          ? `Touched src/billing/invoice.js in ${c1.shortSha} via calculateInvoiceTotal.`
-          : i % 3 === 1
-            ? `Check InvoiceLedger.recordEntry and commit ${c3.shortSha}.`
-            : `Updated src/shipping/router.js for selectCarrierRoute.`,
-    }));
+  it(
+    'Check 8: links 1000 synthetic parts linearly without spawning git for known SHAs',
+    async () => {
+      const c1 = fixture.commits[0];
+      const c3 = fixture.commits[2];
+      const makeParts = (count) =>
+        Array.from({ length: count }, (_, i) => ({
+          id: `chat:perf-${i}#0`,
+          timestamp: i % 5 === 0 ? '2026-10-20T14:00:00Z' : '2026-11-10T10:00:00Z',
+          title: `Perf synthetic entry ${i}`,
+          excerpt:
+            i % 3 === 0
+              ? `Touched src/billing/invoice.js in ${c1.shortSha} via calculateInvoiceTotal.`
+              : i % 3 === 1
+                ? `Check InvoiceLedger.recordEntry and commit ${c3.shortSha}.`
+                : `Updated src/shipping/router.js for selectCarrierRoute.`,
+        }));
 
-    let catFileSpawns = 0;
-    const startMs = performance.now();
-    const linked = await linkChatToCode(syntheticParts, {
-      repoRoot: fixture.repoRoot,
-      files: fixture.files,
-      symbols,
-      commits: fixture.commits,
-      gitCatFile: async () => {
-        catFileSpawns += 1;
-        return false;
-      },
-    });
-    const elapsedMs = performance.now() - startMs;
+      const smallParts = makeParts(125);
+      const fullParts = makeParts(1000);
+      let catFileSpawns = 0;
 
-    expect(linked).toHaveLength(1000);
-    expect(catFileSpawns).toBe(0);
-    expect(elapsedMs).toBeLessThan(2000);
-  });
+      const runBatch = async (parts, reps) => {
+        const cpuStart = process.cpuUsage();
+        let lastLinked = null;
+        for (let r = 0; r < reps; r++) {
+          lastLinked = await linkChatToCode(parts, {
+            repoRoot: fixture.repoRoot,
+            files: fixture.files,
+            symbols,
+            commits: fixture.commits,
+            gitCatFile: async () => {
+              catFileSpawns += 1;
+              return false;
+            },
+          });
+        }
+        const cpuDelta = process.cpuUsage(cpuStart);
+        return { cpuMs: (cpuDelta.user + cpuDelta.system) / 1000, linked: lastLinked };
+      };
+
+      // Warm up JIT on 1/8 input before timing
+      await runBatch(smallParts, 1);
+
+      const REPS = 3;
+      let bestSmallMs = Number.POSITIVE_INFINITY;
+      let bestFullMs = Number.POSITIVE_INFINITY;
+      let linked = null;
+      for (let i = 0; i < 3; i++) {
+        const small = await runBatch(smallParts, REPS);
+        const full = await runBatch(fullParts, REPS);
+        bestSmallMs = Math.min(bestSmallMs, small.cpuMs);
+        bestFullMs = Math.min(bestFullMs, full.cpuMs);
+        linked = full.linked;
+      }
+
+      expect(linked).toHaveLength(1000);
+      expect(catFileSpawns).toBe(0);
+      // Linear scales ~8x from 125 to 1000 parts; quadratic scales ~64x.
+      expect(bestFullMs / Math.max(bestSmallMs, 0.5)).toBeLessThan(24);
+    },
+    scaled(60_000)
+  );
 
   describe('CLI and policy integration', () => {
     let cliFixture;

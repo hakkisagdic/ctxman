@@ -15,6 +15,7 @@ import {
 } from '../lib/evidence/sources/github.js';
 import { createGitLabEvidenceSource } from '../lib/evidence/sources/gitlab.js';
 import { cleanGitEnv } from './helpers/git-env.js';
+import { scaled } from './helpers/load-scale.js';
 
 const CLI = fileURLToPath(new URL('../bin/cli.js', import.meta.url));
 const WHY_CLI = fileURLToPath(new URL('../bin/cm-why.js', import.meta.url));
@@ -197,7 +198,7 @@ describe('U-02 GitHub & GitLab evidence source with ETag SQLite cache', () => {
       const dir = tempDirs.pop();
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, scaled(30_000));
 
   it('Check 1 & Check 4: fetches commit->PR->review comments->closed issue via CLI, caches in sqlite, and reuses on 304', async () => {
     const { repo, sha } = createTempGitRepo('https://github.com/acme/pay.git');
@@ -342,7 +343,7 @@ describe('U-02 GitHub & GitLab evidence source with ETag SQLite cache', () => {
       '"reviews-42"',
       '"issue-19"',
     ]);
-  });
+  }, scaled(60_000));
 
   it('Check 2: serves cached citations offline with warning when server stops, and honours since refresh', async () => {
     const { repo, sha } = createTempGitRepo('https://github.com/acme/pay.git');
@@ -463,7 +464,7 @@ describe('U-02 GitHub & GitLab evidence source with ETag SQLite cache', () => {
     expect(
       parsedOffline.warnings.some((w) => /served from cache \(offline\), fetched /i.test(w))
     ).toBe(true);
-  });
+  }, scaled(60_000));
 
   it('Check 3: cold cache with no token and unreachable server exits 0 with non-empty warnings', async () => {
     const { repo } = createTempGitRepo('https://github.com/acme/pay.git');
@@ -476,7 +477,7 @@ describe('U-02 GitHub & GitLab evidence source with ETag SQLite cache', () => {
     const parsed = JSON.parse(res.stdout);
     expect(parsed.warnings.length).toBeGreaterThan(0);
     expect(parsed.citations.some((c) => c.kind === 'commit')).toBe(true);
-  });
+  }, scaled(60_000));
 
   it('Check 5: HTTP 403 with rate-limit headers yields partial results plus warning and stops querying', async () => {
     const { repo, sha } = createTempGitRepo('https://github.com/acme/pay.git');
@@ -557,7 +558,7 @@ describe('U-02 GitHub & GitLab evidence source with ETag SQLite cache', () => {
     expect(parsed.warnings.some((w) => /403|rate limit/i.test(w))).toBe(true);
     // Once 403 rate limit hit on issue #88, commit `sha` pulls must not be requested
     expect(srv.requests.some((r) => r.path.includes(sha))).toBe(false);
-  });
+  }, scaled(60_000));
 
   it('Check 6: --budget 500 stays within 500 tokens in JSON output', async () => {
     const { repo, sha } = createTempGitRepo('https://github.com/acme/pay.git');
@@ -626,7 +627,7 @@ describe('U-02 GitHub & GitLab evidence source with ETag SQLite cache', () => {
     expect(parsed.trimmed).not.toBeNull();
     expect(parsed.trimmed.budget).toBe(500);
     expect(TokenUtils.calculate(res.stdout, 'why.json')).toBeLessThanOrEqual(500);
-  });
+  }, scaled(60_000));
 
   it('Check 7: never leaks token or server-echoed secrets into stdout, stderr, warnings, or sqlite bytes', async () => {
     const { repo, sha } = createTempGitRepo('https://github.com/acme/pay.git');
@@ -701,7 +702,7 @@ describe('U-02 GitHub & GitLab evidence source with ETag SQLite cache', () => {
         expect(blob).not.toContain(secret);
       }
     }
-  });
+  }, scaled(60_000));
 
   it('Check 8: supports GitHub Enterprise /api/v3 root and GitLab MRs (including self-hosted non-gitlab host)', async () => {
     // Default GHE URL helper check
@@ -954,7 +955,7 @@ describe('U-02 GitHub & GitLab evidence source with ETag SQLite cache', () => {
     expect(glAutoSource.available()).toBe(true);
     const autoItems = await glAutoSource.search('src/pay.js', { paths: ['src/pay.js'] });
     expect(autoItems.some((item) => item.kind === 'pr' && item.source === 'gitlab')).toBe(true);
-  });
+  }, scaled(90_000));
 
   it('Edge cases: pagination + AbortSignal partial, 404 warnings, corrupt sqlite fallback, token precedence, offline default', async () => {
     // 1. Pagination across 2 pages + 304 + offline + AbortSignal mid-pagination
@@ -1187,5 +1188,5 @@ describe('U-02 GitHub & GitLab evidence source with ETag SQLite cache', () => {
         },
       })
     ).toBeNull();
-  });
+  }, scaled(60_000));
 });

@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { scaled } from './helpers/load-scale.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ENTRY = path.join(__dirname, '..', 'bin', 'mcp-server.js');
@@ -16,10 +17,11 @@ function runStdioSession(cwd, messages, waitForId) {
     const lines = [];
     let buffer = '';
     let stderr = '';
+    const timeoutMs = scaled(45_000);
     const timer = setTimeout(() => {
       child.kill();
-      reject(new Error(`no response ${waitForId} within 45s; stderr: ${stderr}`));
-    }, 45000);
+      reject(new Error(`no response ${waitForId} within ${timeoutMs}ms; stderr: ${stderr}`));
+    }, timeoutMs);
 
     child.stderr.on('data', (d) => (stderr += d));
     child.stdout.on('data', (d) => {
@@ -104,5 +106,5 @@ describe('bin/mcp-server.js stdio transport', () => {
     expect(JSON.parse(result.content[0].text).stats.totalFiles).toBe(1);
     // The diagnostics still reach the user, on stderr
     expect(stderr).toContain('Starting scan');
-  }, 60000);
+  }, scaled(60_000));
 });

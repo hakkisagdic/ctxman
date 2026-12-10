@@ -6,6 +6,7 @@ import { Scanner } from '../lib/core/Scanner.js';
 import { FileWatcher } from '../lib/watch/FileWatcher.js';
 import { IncrementalAnalyzer } from '../lib/watch/IncrementalAnalyzer.js';
 import TokenCalculator from '../lib/analyzers/token-calculator.js';
+import { scaled } from './helpers/load-scale.js';
 
 // Real files on disk: Scanner and FileWatcher both go through GitIgnoreParser,
 // whose include mode needs to stat the path it is given.
@@ -76,36 +77,70 @@ describe('ignore rules on a real project', () => {
     expect(watcher.shouldIgnore(path.join('src', 'app.js'))).toBe(false);
   });
 
-  it('watch mode analyzes a changed file end to end', async () => {
-    const watcher = new FileWatcher(root, { debounce: 50 });
-    const analyzer = new IncrementalAnalyzer();
+  it(
+    'watch mode analyzes a changed file end to end',
+    async () => {
+      const watcher = new FileWatcher(root, { debounce: 50 });
+      const analyzer = new IncrementalAnalyzer();
 
-    watcher.start();
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      for (const timer of watcher.debounceTimers.values()) {
-        clearTimeout(timer);
-      }
-      watcher.debounceTimers.clear();
+      watcher.start();
+      let pokeTimer = null;
+      let deadlineTimer = null;
+      const cleanupTimers = () => {
+        if (pokeTimer) {
+          clearInterval(pokeTimer);
+          pokeTimer = null;
+        }
+        if (deadlineTimer) {
+          clearTimeout(deadlineTimer);
+          deadlineTimer = null;
+        }
+      };
 
-      const completed = new Promise((resolve, reject) => {
-        analyzer.on('analysis:complete', (ev) => {
-          if (ev.file.split(path.sep).join('/') === 'src/app.js') {
-            resolve(ev);
-          }
+      try {
+        const timeoutMs = scaled(5000);
+        let attempts = 0;
+        const completed = new Promise((resolve, reject) => {
+          const triggerChange = () => {
+            attempts += 1;
+            write('src/app.js', `export const x = 2;\nexport const y = ${attempts};\n`);
+          };
+          analyzer.on('analysis:complete', (ev) => {
+            if (ev.file.split(path.sep).join('/') === 'src/app.js' && ev.analysis.lines >= 2) {
+              cleanupTimers();
+              resolve(ev);
+            }
+          });
+          analyzer.on('analysis:error', (event) => {
+            cleanupTimers();
+            reject(event.error);
+          });
+          watcher.on('file:changed', (event) => {
+            if (event.relativePath.split(path.sep).join('/') === 'src/app.js' && attempts > 0) {
+              if (pokeTimer) {
+                clearInterval(pokeTimer);
+                pokeTimer = null;
+              }
+            }
+            analyzer.analyzeChange(event);
+          });
+          deadlineTimer = setTimeout(() => {
+            cleanupTimers();
+            reject(new Error(`no analysis within ${timeoutMs} ms`));
+          }, timeoutMs);
+          triggerChange();
+          // Retry writes until fs.watch (FSEvents on macOS) observes a change, avoiding a fixed startup sleep
+          pokeTimer = setInterval(triggerChange, 250);
         });
-        analyzer.on('analysis:error', (event) => reject(event.error));
-        setTimeout(() => reject(new Error('no analysis within 5 s')), 5000);
-      });
-      watcher.on('file:changed', (event) => analyzer.analyzeChange(event));
 
-      write('src/app.js', 'export const x = 2;\nexport const y = 3;\n');
-
-      const event = await completed;
-      expect(event.file.split(path.sep).join('/')).toBe('src/app.js');
-      expect(event.analysis.tokens).toBeGreaterThan(0);
-    } finally {
-      watcher.stop();
-    }
-  });
+        const event = await completed;
+        expect(event.file.split(path.sep).join('/')).toBe('src/app.js');
+        expect(event.analysis.tokens).toBeGreaterThan(0);
+      } finally {
+        cleanupTimers();
+        watcher.stop();
+      }
+    },
+    scaled(30_000)
+  );
 });
