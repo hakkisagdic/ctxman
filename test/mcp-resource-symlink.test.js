@@ -72,7 +72,9 @@ describe('ResourceProvider symlink confinement', () => {
     await expect(provider.readFileResource('../outside/outside.txt')).rejects.toThrow(
       /outside project directory/
     );
-    await expect(provider.readFileResource('../x.txt')).rejects.toThrow(/outside project directory/);
+    await expect(provider.readFileResource('../x.txt')).rejects.toThrow(
+      /outside project directory/
+    );
   });
 
   it('allows legitimate files whose name starts with double dots', async () => {
