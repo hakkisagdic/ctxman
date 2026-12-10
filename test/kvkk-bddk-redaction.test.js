@@ -116,4 +116,61 @@ describe('P0-2: KVKK / BDDK PII Redaction & kvkk-bddk Policy Preset', () => {
     assert.equal(packed.redactions.byType.TCKN, 1);
     assert.equal(packed.redactions.byType.TR_IBAN, 1);
   });
+
+  it('redacts lowercase TR IBANs and rejects truncated ones', () => {
+    const lower = redactSecrets('tr330006100519786457841326', { redactPII: true });
+    assert.equal(lower.text, '[REDACTED:TR_IBAN]');
+    assert.deepEqual(lower.findings, ['TR_IBAN']);
+
+    const spacedLower = redactSecrets('tr33 0006 1005 1978 6457 8413 26', { redactPII: true });
+    assert.equal(spacedLower.text, '[REDACTED:TR_IBAN]');
+
+    const shortIban = 'tr330006100519786457';
+    assert.deepEqual(redactSecrets(shortIban, { redactPII: true }), {
+      text: shortIban,
+      findings: [],
+    });
+  });
+
+  it('redacts 4-6-5 Amex and 4-6-4 card formats when Luhn-valid and skips invalid ones', () => {
+    const amexSpaced = redactSecrets('3782 822463 10005', { redactPII: true });
+    assert.equal(amexSpaced.text, '[REDACTED:CREDIT_CARD]');
+    assert.deepEqual(amexSpaced.findings, ['CREDIT_CARD']);
+
+    const amexHyphen = redactSecrets('3782-822463-10005', { redactPII: true });
+    assert.equal(amexHyphen.text, '[REDACTED:CREDIT_CARD]');
+
+    const amexInvalid = '3782 822463 10006';
+    assert.deepEqual(redactSecrets(amexInvalid, { redactPII: true }), {
+      text: amexInvalid,
+      findings: [],
+    });
+
+    const dinersSpaced = redactSecrets('3056 930902 5904', { redactPII: true });
+    assert.equal(dinersSpaced.text, '[REDACTED:CREDIT_CARD]');
+
+    const dinersHyphen = redactSecrets('3056-930902-5904', { redactPII: true });
+    assert.equal(dinersHyphen.text, '[REDACTED:CREDIT_CARD]');
+
+    const dinersInvalid = '3056 930902 5905';
+    assert.deepEqual(redactSecrets(dinersInvalid, { redactPII: true }), {
+      text: dinersInvalid,
+      findings: [],
+    });
+  });
+
+  it('keeps 16-digit card spacing/hyphens redacting while leaving ordinary code numbers untouched', () => {
+    const visaSpaced = redactSecrets('4111 1111 1111 1111', { redactPII: true });
+    assert.equal(visaSpaced.text, '[REDACTED:CREDIT_CARD]');
+
+    const visaHyphen = redactSecrets('4111-1111-1111-1111', { redactPII: true });
+    assert.equal(visaHyphen.text, '[REDACTED:CREDIT_CARD]');
+
+    const ordinary =
+      'const ts = 17000000000; const ver = "1.2.3"; const dt = "2026-12-10"; const id = 12345678901;';
+    assert.deepEqual(redactSecrets(ordinary, { redactPII: true }), {
+      text: ordinary,
+      findings: [],
+    });
+  });
 });

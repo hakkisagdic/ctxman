@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { redactSecrets, formatRedactionSummary } from '../lib/utils/secret-redactor.js';
+import { redactSecrets, redactPII, formatRedactionSummary } from '../lib/utils/secret-redactor.js';
 import GitIngestFormatter from '../lib/formatters/gitingest-formatter.js';
 
 // Fake credentials are assembled at runtime so no literal token sits in the repo
@@ -67,6 +67,49 @@ describe('redactSecrets', () => {
     expect(formatRedactionSummary({ 'aws-access-key-id': 2, 'private-key': 1 })).toBe(
       '2 aws-access-key-id, 1 private-key'
     );
+  });
+});
+
+describe('gaps', () => {
+  it('masks truncated private keys that lack an END footer', () => {
+    const header = '-----' + 'BEGIN ' + 'RSA PRIVATE KEY' + '-----';
+    const truncated = `${header}\nMIIabc\n`;
+
+    const { text, findings } = redactSecrets(truncated);
+
+    expect(text).toContain('[REDACTED:private-key]');
+    expect(text).not.toContain('MIIabc');
+    expect(findings).toEqual(['private-key']);
+  });
+
+  it('replaces a complete PEM block once and preserves code after the END line', () => {
+    const source = `${fake.privateKey}\nconst after = 1;\n`;
+
+    const { text, findings } = redactSecrets(source);
+
+    expect(text).toBe('[REDACTED:private-key]\nconst after = 1;\n');
+    expect(findings).toEqual(['private-key']);
+  });
+
+  it('leaves unterminated PUBLIC KEY blocks untouched', () => {
+    const publicHeader = '-----' + 'BEGIN ' + 'PUBLIC KEY' + '-----';
+    const source = `${publicHeader}\nMIIpub\n`;
+
+    expect(redactSecrets(source)).toEqual({ text: source, findings: [] });
+  });
+
+  it('returns non-string inputs safely without throwing', () => {
+    const buf = Buffer.from('abc');
+
+    expect(redactSecrets(null)).toEqual({ text: null, findings: [] });
+    expect(redactSecrets(undefined)).toEqual({ text: undefined, findings: [] });
+    expect(redactSecrets(42)).toEqual({ text: 42, findings: [] });
+    expect(redactSecrets(buf)).toEqual({ text: buf, findings: [] });
+
+    expect(redactPII(null)).toEqual({ text: null, findings: [] });
+    expect(redactPII(undefined)).toEqual({ text: undefined, findings: [] });
+    expect(redactPII(42)).toEqual({ text: 42, findings: [] });
+    expect(redactPII(buf)).toEqual({ text: buf, findings: [] });
   });
 });
 
