@@ -4,12 +4,10 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  isValidTCKN,
-  redactGitAuthor,
-  resolveRedactPII,
-} from '../lib/utils/secret-redactor.js';
+import { isValidTCKN, redactGitAuthor, resolveRedactPII } from '../lib/utils/secret-redactor.js';
 import { countForModel } from '../lib/count/index.js';
+import { runGitIngest } from '../bin/cm-gitingest.js';
+import GitUtils from '../lib/utils/git-utils.js';
 import { cleanGitEnv } from './helpers/git-env.js';
 
 const CLI = fileURLToPath(new URL('../bin/cli.js', import.meta.url));
@@ -186,10 +184,16 @@ describe('KVKK/BDDK PII masking across exports (default ON)', () => {
     expect(resolveRedactPII({ cliValue: true, policyValue: false })).toBe(true);
     expect(resolveRedactPII({ cliValue: false, policyValue: true })).toBe(false);
 
+    fs.rmSync(path.join(homeDir, '.ctxman', 'config.json'), { force: true });
     const normalAuthor = redactGitAuthor({ name: 'Ada Lovelace', email: authorEmail });
     expect(normalAuthor).toEqual({ name: 'Ada Lovelace', email: '[REDACTED:EMAIL]' });
     const emailAsName = redactGitAuthor({ name: authorEmail, email: authorEmail });
     expect(emailAsName).toEqual({ name: '[REDACTED:EMAIL]', email: '[REDACTED:EMAIL]' });
+    const rawAuthor = redactGitAuthor(
+      { name: 'Ada Lovelace', email: authorEmail },
+      { redactPII: false }
+    );
+    expect(rawAuthor).toEqual({ name: 'Ada Lovelace', email: authorEmail });
   });
 
   it('--gitingest masks PII by default and honours --no-redact-pii and policy redactPII: false', () => {
@@ -271,6 +275,20 @@ describe('KVKK/BDDK PII masking across exports (default ON)', () => {
     const fromContextOff = runNode(CLI, ['--gitingest-from-context', '--no-redact-pii']);
     expect(fromContextOff.status).toBe(0);
     expectAllPIIRaw(fs.readFileSync(path.join(repoDir, 'digest.txt'), 'utf8'));
+
+    // Unredacted intermediate report/context (with raw PII paths) must still be masked by default
+    expect(runNode(CLI, ['--cli', '--simple', '--save-report', '--no-redact-pii']).status).toBe(0);
+    expect(runNode(CLI, ['--cli', '--simple', '--context-export', '--no-redact-pii']).status).toBe(
+      0
+    );
+
+    const fromRawReport = runNode(CLI, ['--gitingest-from-report']);
+    expect(fromRawReport.status).toBe(0);
+    expectAllPIIMasked(fs.readFileSync(path.join(repoDir, 'digest.txt'), 'utf8'));
+
+    const fromRawContext = runNode(CLI, ['--gitingest-from-context']);
+    expect(fromRawContext.status).toBe(0);
+    expectAllPIIMasked(fs.readFileSync(path.join(repoDir, 'digest.txt'), 'utf8'));
   });
 
   it('pack masks PII by default and honours --no-redact-pii and policy/config redactPII: false', () => {
@@ -336,5 +354,35 @@ describe('KVKK/BDDK PII masking across exports (default ON)', () => {
       client,
     });
     expectAllPIIRaw(sentPayloads.join('\n'));
+  });
+
+  it('cm-gitingest (ctxman github) masks PII in contents and paths by default and honours --no-redact-pii', async () => {
+    const tempDir = path.join(repoDir, '.ctxman', 'temp');
+    const outputDir = path.join(repoDir, 'docs');
+    const gitUtils = new GitUtils({ outputDir, tempDir });
+    gitUtils.getRepositoryInfo = async () => {
+      throw new Error('offline test');
+    };
+    gitUtils.cloneRepository = (repoInfo) => {
+      const dest = path.join(tempDir, repoInfo.fullName.replace('/', '-'));
+      fs.rmSync(dest, { recursive: true, force: true });
+      fs.mkdirSync(tempDir, { recursive: true });
+      execFileSync('git', ['clone', '--quiet', '--', `file://${repoDir}`, dest], {
+        env: cleanGitEnv(),
+        stdio: 'pipe',
+      });
+      return dest;
+    };
+
+    const defaultOut = path.join(outputDir, 'owner-repo-gitingest-default.txt');
+    await runGitIngest(['owner/repo', '-o', defaultOut], { gitUtils, cwd: repoDir });
+    expectAllPIIMasked(fs.readFileSync(defaultOut, 'utf8'));
+
+    const rawOut = path.join(outputDir, 'owner-repo-gitingest-raw.txt');
+    await runGitIngest(['owner/repo', '-o', rawOut, '--no-redact-pii'], {
+      gitUtils,
+      cwd: repoDir,
+    });
+    expectAllPIIRaw(fs.readFileSync(rawOut, 'utf8'));
   });
 });

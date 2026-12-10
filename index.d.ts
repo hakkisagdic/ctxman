@@ -2444,6 +2444,10 @@ export function redactGitAuthor(
   author?: { name?: string | null; email?: string | null },
   options?: { redactPII?: boolean; policyValue?: boolean; configValue?: boolean }
 ): { name: string | null | undefined; email: string | null | undefined };
+export function redactPath(
+  filePath: string,
+  options?: { redactSecrets?: boolean; redactPII?: boolean }
+): { text: string; findings: string[] };
 export function isValidTCKN(digits: string): boolean;
 export function isValidLuhn(digits: string): boolean;
 export function formatRedactionSummary(counts: Record<string, number>): string;
