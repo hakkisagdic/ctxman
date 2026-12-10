@@ -156,7 +156,11 @@ describe('Ctxman CLI', () => {
 
       generateDigestFromReport('valid.json');
 
-      expect(GitIngestFormatter).toHaveBeenCalledWith('/test', 'summary', ['file1']);
+      // Secret masking stays on; redactPII undefined means "resolve the default" (on) downstream.
+      expect(GitIngestFormatter).toHaveBeenCalledWith('/test', 'summary', ['file1'], {
+        redactSecrets: true,
+        redactPII: undefined,
+      });
       expect(GitIngestFormatter.prototype.saveToFile).toHaveBeenCalled();
       expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining('GitIngest digest saved'));
     });
