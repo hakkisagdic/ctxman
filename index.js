@@ -166,6 +166,7 @@ import { auditWebhookSignatureSecurity } from './lib/security/webhook-security.j
 import { auditJwtSecurityConfig } from './lib/security/jwt-auditor.js';
 import { rebalanceContextAttention } from './lib/pack/attention-rebalancer.js';
 import { auditSsrfEgressSafety } from './lib/security/ssrf-auditor.js';
+import { auditDockerfileHardening } from './lib/security/dockerfile-hardening.js';
 import { auditCodeownersCoverage } from './lib/who/codeowners-auditor.js';
 import { auditCronJobIdempotency } from './lib/architecture/cron-idempotency.js';
 import { auditUnboundedPagination } from './lib/architecture/unbounded-pagination.js';
@@ -447,6 +448,7 @@ export {
   auditJwtSecurityConfig,
   rebalanceContextAttention,
   auditSsrfEgressSafety,
+  auditDockerfileHardening,
   auditCodeownersCoverage,
   auditCronJobIdempotency,
   auditUnboundedPagination,

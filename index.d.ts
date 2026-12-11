@@ -2870,6 +2870,9 @@ export function rebalanceContextAttention(
   options?: Record<string, unknown>
 ): Record<string, unknown>;
 export function auditSsrfEgressSafety(options?: Record<string, unknown>): Record<string, unknown>;
+export function auditDockerfileHardening(
+  options?: Record<string, unknown>
+): Record<string, unknown>;
 export function auditCodeownersCoverage(options?: Record<string, unknown>): Record<string, unknown>;
 export function auditCronJobIdempotency(options?: Record<string, unknown>): Record<string, unknown>;
 
