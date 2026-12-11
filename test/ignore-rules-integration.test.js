@@ -6,7 +6,25 @@ import { Scanner } from '../lib/core/Scanner.js';
 import { FileWatcher } from '../lib/watch/FileWatcher.js';
 import { IncrementalAnalyzer } from '../lib/watch/IncrementalAnalyzer.js';
 import TokenCalculator from '../lib/analyzers/token-calculator.js';
-import { scaled } from './helpers/load-scale.js';
+import { scaled, scaledAt, timeoutScale } from './helpers/load-scale.js';
+
+describe('watch timeout scaling', () => {
+  it('keeps the 5 s limit at load factor 1', () => {
+    expect(scaledAt(5000, { env: {}, load: 0, cpuCount: 1 })).toBe(5000);
+  });
+
+  it('scales the 5 s limit by the factory slowness setting', () => {
+    expect(scaledAt(5000, { env: { FAB_TEST_SLOW: '8' }, load: 0, cpuCount: 1 })).toBe(40_000);
+  });
+
+  it('caps the load-derived factor', () => {
+    expect(scaledAt(5000, { env: {}, load: 100, cpuCount: 1 })).toBe(30_000);
+  });
+
+  it('uses the live factor that vitest.config.js also applies', () => {
+    expect(scaled(5000)).toBe(Math.ceil(5000 * timeoutScale()));
+  });
+});
 
 // Real files on disk: Scanner and FileWatcher both go through GitIgnoreParser,
 // whose include mode needs to stat the path it is given.
