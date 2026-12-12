@@ -210,8 +210,7 @@ async function main(args = process.argv.slice(2)) {
   const reportFlagIndex = args.indexOf('--gitingest-from-report');
   if (reportFlagIndex !== -1) {
     const nextArg = args[reportFlagIndex + 1];
-    const reportPath =
-      nextArg && !nextArg.startsWith('-') ? nextArg : 'token-analysis-report.json';
+    const reportPath = nextArg && !nextArg.startsWith('-') ? nextArg : 'token-analysis-report.json';
     generateDigestFromReport(reportPath, redactOptions);
     return;
   }

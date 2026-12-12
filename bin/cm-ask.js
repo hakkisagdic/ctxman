@@ -66,11 +66,7 @@ async function main() {
   const result = await askCodebase(rootDir, query, {
     repos: extraRepos,
     limit,
-    redactPII: values['no-redact-pii']
-      ? false
-      : values['redact-pii']
-        ? true
-        : undefined,
+    redactPII: values['no-redact-pii'] ? false : values['redact-pii'] ? true : undefined,
     onProgress: (event) => {
       if (values.json) return;
       if (event === 'indexing') {

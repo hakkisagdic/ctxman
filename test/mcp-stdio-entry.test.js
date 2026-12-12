@@ -66,45 +66,49 @@ describe('bin/mcp-server.js stdio transport', () => {
     fs.rmSync(projectDir, { recursive: true, force: true });
   });
 
-  it('writes nothing but JSON-RPC messages to stdout while running a tool', async () => {
-    const { lines, stderr } = await runStdioSession(
-      projectDir,
-      [
-        {
-          jsonrpc: '2.0',
-          id: 1,
-          method: 'initialize',
-          params: {
-            protocolVersion: '2025-06-18',
-            capabilities: {},
-            clientInfo: { name: 'test', version: '1.0.0' },
+  it(
+    'writes nothing but JSON-RPC messages to stdout while running a tool',
+    async () => {
+      const { lines, stderr } = await runStdioSession(
+        projectDir,
+        [
+          {
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'initialize',
+            params: {
+              protocolVersion: '2025-06-18',
+              capabilities: {},
+              clientInfo: { name: 'test', version: '1.0.0' },
+            },
           },
-        },
-        { jsonrpc: '2.0', method: 'notifications/initialized' },
-        {
-          jsonrpc: '2.0',
-          id: 2,
-          method: 'tools/call',
-          params: { name: 'analyze_codebase', arguments: { path: projectDir } },
-        },
-      ],
-      2
-    );
+          { jsonrpc: '2.0', method: 'notifications/initialized' },
+          {
+            jsonrpc: '2.0',
+            id: 2,
+            method: 'tools/call',
+            params: { name: 'analyze_codebase', arguments: { path: projectDir } },
+          },
+        ],
+        2
+      );
 
-    const nonJson = lines.filter((line) => {
-      try {
-        JSON.parse(line);
-        return false;
-      } catch {
-        return true;
-      }
-    });
-    expect(nonJson).toEqual([]);
+      const nonJson = lines.filter((line) => {
+        try {
+          JSON.parse(line);
+          return false;
+        } catch {
+          return true;
+        }
+      });
+      expect(nonJson).toEqual([]);
 
-    const result = JSON.parse(lines.find((line) => JSON.parse(line).id === 2)).result;
-    expect(result.isError).toBeFalsy();
-    expect(JSON.parse(result.content[0].text).stats.totalFiles).toBe(1);
-    // The diagnostics still reach the user, on stderr
-    expect(stderr).toContain('Starting scan');
-  }, scaled(60_000));
+      const result = JSON.parse(lines.find((line) => JSON.parse(line).id === 2)).result;
+      expect(result.isError).toBeFalsy();
+      expect(JSON.parse(result.content[0].text).stats.totalFiles).toBe(1);
+      // The diagnostics still reach the user, on stderr
+      expect(stderr).toContain('Starting scan');
+    },
+    scaled(60_000)
+  );
 });

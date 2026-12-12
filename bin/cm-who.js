@@ -95,11 +95,7 @@ async function run() {
     ? values.repo.map((r) => path.resolve(process.cwd(), r))
     : undefined;
 
-  const redactPII = values['no-redact-pii']
-    ? false
-    : values['redact-pii']
-      ? true
-      : undefined;
+  const redactPII = values['no-redact-pii'] ? false : values['redact-pii'] ? true : undefined;
 
   try {
     const result = await findExperts(rootDir, target, {

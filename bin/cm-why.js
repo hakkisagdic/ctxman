@@ -222,11 +222,7 @@ async function main() {
       style: values.json ? 'json' : values.style,
       ask: values.ask,
       redact: !values['no-redact'],
-      redactPII: values['no-redact-pii']
-        ? false
-        : values['redact-pii']
-          ? true
-          : undefined,
+      redactPII: values['no-redact-pii'] ? false : values['redact-pii'] ? true : undefined,
       destination,
     });
   } catch (error) {

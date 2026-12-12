@@ -73,65 +73,69 @@ describe('VS Code extension -> CLI contract', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  test('generate context runs the CLI to completion with the configured model', async () => {
-    const messages = [];
-    const commands = new Map();
-    const runs = [];
-    let preview = null;
-    const settings = { outputFormat: 'json', targetModel: 'gpt-4-turbo', showStatusBar: true };
+  test(
+    'generate context runs the CLI to completion with the configured model',
+    async () => {
+      const messages = [];
+      const commands = new Map();
+      const runs = [];
+      let preview = null;
+      const settings = { outputFormat: 'json', targetModel: 'gpt-4-turbo', showStatusBar: true };
 
-    const fakeVscode = {
-      window: {
-        createStatusBarItem: () => ({ show() {}, hide() {} }),
-        withProgress: (_options, task) => task({ report() {} }),
-        showInformationMessage: async (message, ...items) => {
-          messages.push(message);
-          return items.includes('Open Preview') ? 'Open Preview' : undefined;
+      const fakeVscode = {
+        window: {
+          createStatusBarItem: () => ({ show() {}, hide() {} }),
+          withProgress: (_options, task) => task({ report() {} }),
+          showInformationMessage: async (message, ...items) => {
+            messages.push(message);
+            return items.includes('Open Preview') ? 'Open Preview' : undefined;
+          },
+          showWarningMessage: async (message) => messages.push(message),
+          showErrorMessage: async (message) => messages.push(message),
+          showTextDocument: async () => {},
         },
-        showWarningMessage: async (message) => messages.push(message),
-        showErrorMessage: async (message) => messages.push(message),
-        showTextDocument: async () => {},
-      },
-      workspace: {
-        workspaceFolders: [{ uri: { fsPath: dir } }],
-        getConfiguration: () => ({ get: (key) => settings[key], update: async () => {} }),
-        onDidChangeActiveTextEditor: () => ({ dispose() {} }),
-        onDidSaveTextDocument: () => ({ dispose() {} }),
-        openTextDocument: async ({ content }) => {
-          preview = content;
-          return {};
+        workspace: {
+          workspaceFolders: [{ uri: { fsPath: dir } }],
+          getConfiguration: () => ({ get: (key) => settings[key], update: async () => {} }),
+          onDidChangeActiveTextEditor: () => ({ dispose() {} }),
+          onDidSaveTextDocument: () => ({ dispose() {} }),
+          openTextDocument: async ({ content }) => {
+            preview = content;
+            return {};
+          },
         },
-      },
-      commands: {
-        registerCommand: (id, handler) => {
-          commands.set(id, handler);
-          return { dispose() {} };
+        commands: {
+          registerCommand: (id, handler) => {
+            commands.set(id, handler);
+            return { dispose() {} };
+          },
         },
-      },
-      StatusBarAlignment: { Right: 2 },
-      ProgressLocation: { Notification: 15 },
-      ConfigurationTarget: { Workspace: 2 },
-    };
+        StatusBarAlignment: { Right: 2 },
+        ProgressLocation: { Notification: 15 },
+        ConfigurationTarget: { Workspace: 2 },
+      };
 
-    const extension = loadExtension(fakeVscode, (run) => runs.push(run));
-    extension.activate({ subscriptions: [] });
-    await commands.get('ctxman.generateProject')();
+      const extension = loadExtension(fakeVscode, (run) => runs.push(run));
+      extension.activate({ subscriptions: [] });
+      await commands.get('ctxman.generateProject')();
 
-    expect(runs).toHaveLength(1);
-    // Finished by itself instead of waiting at the interactive export prompt
-    expect(runs[0].exit).toEqual({ code: 0, signal: null });
-    expect(messages.filter((m) => m.startsWith('Failed'))).toEqual([]);
+      expect(runs).toHaveLength(1);
+      // Finished by itself instead of waiting at the interactive export prompt
+      expect(runs[0].exit).toEqual({ code: 0, signal: null });
+      expect(messages.filter((m) => m.startsWith('Failed'))).toEqual([]);
 
-    // The model reaches the CLI under its flag name and drives the context-fit analysis
-    expect(runs[0].args).toEqual(expect.arrayContaining(['--target-model', 'gpt-4-turbo']));
-    expect(preview).toContain('GPT-4 Turbo');
+      // The model reaches the CLI under its flag name and drives the context-fit analysis
+      expect(runs[0].args).toEqual(expect.arrayContaining(['--target-model', 'gpt-4-turbo']));
+      expect(preview).toContain('GPT-4 Turbo');
 
-    // The reported count is the CLI's total, not the digits before the first separator
-    const printed = preview.match(/Total tokens: (\d[^\n]*)/)[1];
-    const total = Number(printed.replace(/\D/g, ''));
-    expect(total).toBeGreaterThan(999);
-    expect(messages).toContain(`Generated ${total.toLocaleString()} tokens`);
-  }, scaled(60_000));
+      // The reported count is the CLI's total, not the digits before the first separator
+      const printed = preview.match(/Total tokens: (\d[^\n]*)/)[1];
+      const total = Number(printed.replace(/\D/g, ''));
+      expect(total).toBeGreaterThan(999);
+      expect(messages).toContain(`Generated ${total.toLocaleString()} tokens`);
+    },
+    scaled(60_000)
+  );
 });
 
 describe('VS Code extension command line', () => {

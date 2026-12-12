@@ -293,7 +293,10 @@ describe('F20-4: Unbounded Pagination Auditor (auditUnboundedPagination)', () =>
       'processes a 5,000-line file linearly without timeout',
       () => {
         const makeContent = (totalLines) => {
-          const lines = Array.from({ length: totalLines - 3 }, (_, idx) => `// benign line ${idx + 1}`);
+          const lines = Array.from(
+            { length: totalLines - 3 },
+            (_, idx) => `// benign line ${idx + 1}`
+          );
           lines.push('const rows = await prisma.user.findMany({ where: { active: true } });');
           lines.push("const sql = 'SELECT * FROM audit_logs';");
           lines.push('const limit = req.query.limit;');

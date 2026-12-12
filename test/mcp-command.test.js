@@ -226,94 +226,102 @@ describe('ctxman mcp', () => {
     expect(result.stderr).toContain('MCP root is not an existing directory');
   });
 
-  it('serves tools/list, ranked search_code and get_symbol over stdio', async () => {
-    const { responses, stray, code } = await mcpSession(
-      [],
-      [
-        { method: 'tools/list' },
-        {
-          method: 'tools/call',
-          params: {
-            name: 'search_code',
-            arguments: { path: project, query: 'expire session', type: 'ranked', limit: 3 },
+  it(
+    'serves tools/list, ranked search_code and get_symbol over stdio',
+    async () => {
+      const { responses, stray, code } = await mcpSession(
+        [],
+        [
+          { method: 'tools/list' },
+          {
+            method: 'tools/call',
+            params: {
+              name: 'search_code',
+              arguments: { path: project, query: 'expire session', type: 'ranked', limit: 3 },
+            },
           },
-        },
-        {
-          method: 'tools/call',
-          params: { name: 'get_symbol', arguments: { path: project, name: 'addNumbers' } },
-        },
-        {
-          method: 'tools/call',
-          params: { name: 'get_symbol', arguments: { path: project, name: 'addNumber' } },
-        },
-      ],
-      { cwd: base }
-    );
+          {
+            method: 'tools/call',
+            params: { name: 'get_symbol', arguments: { path: project, name: 'addNumbers' } },
+          },
+          {
+            method: 'tools/call',
+            params: { name: 'get_symbol', arguments: { path: project, name: 'addNumber' } },
+          },
+        ],
+        { cwd: base }
+      );
 
-    expect(stray).toEqual([]);
-    expect(code).toBe(0);
+      expect(stray).toEqual([]);
+      expect(code).toBe(0);
 
-    const tools = responses.get(1).result.tools;
-    expect(tools.map((t) => t.name)).toEqual(
-      expect.arrayContaining(['search_code', 'get_symbol', 'list_methods'])
-    );
-    expect(tools.find((t) => t.name === 'search_code').inputSchema.properties.type.enum).toEqual([
-      'regex',
-      'substring',
-      'semantic',
-      'ranked',
-      'hybrid',
-    ]);
+      const tools = responses.get(1).result.tools;
+      expect(tools.map((t) => t.name)).toEqual(
+        expect.arrayContaining(['search_code', 'get_symbol', 'list_methods'])
+      );
+      expect(tools.find((t) => t.name === 'search_code').inputSchema.properties.type.enum).toEqual([
+        'regex',
+        'substring',
+        'semantic',
+        'ranked',
+        'hybrid',
+      ]);
 
-    const ranked = toolText(responses.get(2));
-    expect(ranked.results[0]).toMatchObject({
-      file: path.join('src', 'session.js'),
-      name: 'expireSession',
-      parent: 'SessionStore',
-      startLine: 6,
-      endLine: 8,
-    });
-    expect(ranked.results[0].text).toContain('this.sessions.delete(id);');
-
-    const symbol = toolText(responses.get(3));
-    expect(symbol).toMatchObject({ match: 'exact', total: 1 });
-    expect(symbol.symbols[0]).toMatchObject({
-      file: path.join('src', 'math.js'),
-      startLine: 1,
-      endLine: 3,
-      source: 'export function addNumbers(a, b) {\n  return a + b;\n}',
-    });
-
-    const suggestion = toolText(responses.get(4));
-    expect(suggestion.match).toBe('none');
-    expect(suggestion.suggestions[0].name).toBe('addNumbers');
-  }, scaled(60_000));
-
-  it('confines tools to --root and to CTXMAN_MCP_ROOT', async () => {
-    const outside = {
-      method: 'tools/call',
-      params: { name: 'analyze_codebase', arguments: { path: path.join(base, 'outside') } },
-    };
-    const inside = {
-      method: 'tools/call',
-      params: { name: 'get_symbol', arguments: { path: 'src', name: 'SessionStore' } },
-    };
-
-    for (const [args, env] of [
-      [['--root', project], {}],
-      [[], { CTXMAN_MCP_ROOT: project }],
-    ]) {
-      const { responses, stderr } = await mcpSession(args, [outside, inside], { cwd: base, env });
-
-      expect(responses.get(1).result.isError).toBe(true);
-      expect(responses.get(1).result.content[0].text).toContain('outside the MCP root');
-      expect(toolText(responses.get(2)).symbols[0]).toMatchObject({
-        name: 'SessionStore',
-        file: 'session.js',
-        startLine: 1,
-        endLine: 9,
+      const ranked = toolText(responses.get(2));
+      expect(ranked.results[0]).toMatchObject({
+        file: path.join('src', 'session.js'),
+        name: 'expireSession',
+        parent: 'SessionStore',
+        startLine: 6,
+        endLine: 8,
       });
-      expect(stderr).toContain(`confined to ${project}`);
-    }
-  }, scaled(60_000));
+      expect(ranked.results[0].text).toContain('this.sessions.delete(id);');
+
+      const symbol = toolText(responses.get(3));
+      expect(symbol).toMatchObject({ match: 'exact', total: 1 });
+      expect(symbol.symbols[0]).toMatchObject({
+        file: path.join('src', 'math.js'),
+        startLine: 1,
+        endLine: 3,
+        source: 'export function addNumbers(a, b) {\n  return a + b;\n}',
+      });
+
+      const suggestion = toolText(responses.get(4));
+      expect(suggestion.match).toBe('none');
+      expect(suggestion.suggestions[0].name).toBe('addNumbers');
+    },
+    scaled(60_000)
+  );
+
+  it(
+    'confines tools to --root and to CTXMAN_MCP_ROOT',
+    async () => {
+      const outside = {
+        method: 'tools/call',
+        params: { name: 'analyze_codebase', arguments: { path: path.join(base, 'outside') } },
+      };
+      const inside = {
+        method: 'tools/call',
+        params: { name: 'get_symbol', arguments: { path: 'src', name: 'SessionStore' } },
+      };
+
+      for (const [args, env] of [
+        [['--root', project], {}],
+        [[], { CTXMAN_MCP_ROOT: project }],
+      ]) {
+        const { responses, stderr } = await mcpSession(args, [outside, inside], { cwd: base, env });
+
+        expect(responses.get(1).result.isError).toBe(true);
+        expect(responses.get(1).result.content[0].text).toContain('outside the MCP root');
+        expect(toolText(responses.get(2)).symbols[0]).toMatchObject({
+          name: 'SessionStore',
+          file: 'session.js',
+          startLine: 1,
+          endLine: 9,
+        });
+        expect(stderr).toContain(`confined to ${project}`);
+      }
+    },
+    scaled(60_000)
+  );
 });

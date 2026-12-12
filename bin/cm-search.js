@@ -192,11 +192,7 @@ async function main() {
   // Scan and analyzer progress lines are noise here; LOG_LEVEL still overrides
   getLogger().level = process.env.LOG_LEVEL || 'warn';
   const redact = values['no-redact'] !== true;
-  const redactPII = values['no-redact-pii']
-    ? false
-    : values['redact-pii']
-      ? true
-      : undefined;
+  const redactPII = values['no-redact-pii'] ? false : values['redact-pii'] ? true : undefined;
 
   let result;
   if (extraRepos.length > 0) {
