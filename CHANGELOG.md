@@ -12,6 +12,10 @@ All notable changes to the Ctxman will be documented in this file.
 
 ### Added
 
+- **Dependency Abandonment Risk Assessor (`lib/security/dependency-abandonment.js`, F20-5)**:
+  - **EN**: Added `assessDependencyAbandonmentRisk` (exported from `index.js` with TypeScript types in `index.d.ts`) as a pure, offline analyzer over caller-supplied package metadata to flag `archived-or-deprecated`, `stale-release` (730/1460-day defaults), and `single-maintainer` risks, counting missing or unparseable fields in `unknownCount` and copying only package names and versions into the report.
+  - **TR**: Çağıranın sağladığı paket üst verisi üzerinde ağ çağrısı yapmadan çalışan `assessDependencyAbandonmentRisk` (`lib/security/dependency-abandonment.js`, `index.js`, `index.d.ts`) eklendi; `archived-or-deprecated`, `stale-release` (varsayılan 730/1460 gün) ve `single-maintainer` risklerini puanlar, eksik/ayrıştırılamayan alanları `unknownCount` içinde sayar ve rapora yalnız paket adları ile sürümlerini yazar.
+
 - **Comment & Empty-Line Stripping (`lib/pack/strip-comments.js`, `ctxman pack --remove-comments`, `--remove-empty-lines`)**:
   - **EN**: Added `stripComments` (`lib/pack/strip-comments.js`) and wired `--remove-comments` and `--remove-empty-lines` into `packContext` (`lib/pack/index.js`) and `bin/cm-pack.js`, using `code-lexer.js` to drop comments without touching strings, regexes, or `#!` shebangs, composing `lineMap` with `--compress` so `--line-numbers` keeps original line numbers, and printing a token-savings summary on stderr.
   - **TR**: `lib/pack/strip-comments.js` içine `stripComments` eklendi ve `packContext` (`lib/pack/index.js`) ile `bin/cm-pack.js` üzerinde `--remove-comments` ve `--remove-empty-lines` seçenekleri bağlandı; `code-lexer.js` ile metin dizilerine, düzenli ifadelere ve `#!` satırına dokunmadan yorum ve boş satırları temizler, `--compress` ile birleşen satır haritası sayesinde `--line-numbers` ile özgün satır numaralarını korur ve stderr üzerinde tasarruf özeti yazar.
