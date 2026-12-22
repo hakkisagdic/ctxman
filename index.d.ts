@@ -2957,6 +2957,51 @@ export interface JwtSecurityReport {
 
 export function auditJwtSecurityConfig(options?: AuditJwtSecurityConfigOptions): JwtSecurityReport;
 
+export interface DependencyAbandonmentInput {
+  name: string;
+  version?: string;
+  lastPublishedAt?: string | Date;
+  maintainersCount?: number;
+  archived?: boolean;
+  deprecated?: boolean | string;
+}
+
+export interface DependencyAbandonmentThresholds {
+  staleDays?: number;
+  highStaleDays?: number;
+  singleMaintainerMax?: number;
+}
+
+export interface AssessDependencyAbandonmentRiskOptions {
+  dependencies?: DependencyAbandonmentInput[];
+  now?: string | Date;
+  thresholds?: DependencyAbandonmentThresholds;
+}
+
+export interface DependencyAbandonmentFinding {
+  type: 'archived-or-deprecated' | 'stale-release' | 'single-maintainer';
+  path: string;
+  name: string;
+  version: string | null;
+  severity: 'high' | 'medium';
+  riskScore: number;
+  reason: string;
+  remediation: string;
+}
+
+export interface DependencyAbandonmentReport {
+  status: 'clean' | 'abandonment-risk-found';
+  scannedDependenciesCount: number;
+  findingsCount: number;
+  unknownCount: number;
+  findings: DependencyAbandonmentFinding[];
+  summary: string;
+}
+
+export function assessDependencyAbandonmentRisk(
+  options?: AssessDependencyAbandonmentRiskOptions
+): DependencyAbandonmentReport;
+
 // ============================================
 // Context Digests (`ctxman digest`)
 // ============================================
