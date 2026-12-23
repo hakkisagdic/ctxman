@@ -48,7 +48,9 @@ describe('F20-5: assessDependencyAbandonmentRisk', () => {
   it('K2: classifies release age (5y high, 3y medium, 6m clean) and supports Date & custom thresholds', () => {
     const fiveYears = assessDependencyAbandonmentRisk({
       now: NOW,
-      dependencies: [{ name: 'ancient-pkg', version: '0.1.0', lastPublishedAt: '2021-12-01T00:00:00Z' }],
+      dependencies: [
+        { name: 'ancient-pkg', version: '0.1.0', lastPublishedAt: '2021-12-01T00:00:00Z' },
+      ],
     });
     expect(fiveYears.findings).toHaveLength(1);
     expect(fiveYears.findings[0]).toMatchObject({
