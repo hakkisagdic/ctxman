@@ -1,7 +1,7 @@
 # Ctxman - Installation Guide
 
-**Version:** 2.3.6+
-**Last Updated:** November 3, 2025
+**Version:** 3.5.0+
+**Last Updated:** December 28, 2026
 
 ---
 
@@ -49,26 +49,13 @@ irm https://raw.githubusercontent.com/hakkisagdic/ctxman/main/scripts/install.ps
 
 ### macOS
 
-#### Option 1: Homebrew (Recommended)
-
-```bash
-# Add tap (once)
-brew tap hakkisagdic/ctxman
-
-# Install
-brew install ctxman
-
-# Update
-brew upgrade ctxman
-```
-
-#### Option 2: NPM
+#### Option 1: NPM (Recommended)
 
 ```bash
 npm install -g ctxman
 ```
 
-#### Option 3: Installation Script
+#### Option 2: Installation Script
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/hakkisagdic/ctxman/main/scripts/install.sh | bash
@@ -78,16 +65,7 @@ curl -fsSL https://raw.githubusercontent.com/hakkisagdic/ctxman/main/scripts/ins
 
 #### Option 1: Debian/Ubuntu (APT)
 
-```bash
-# Download DEB package
-wget https://github.com/hakkisagdic/ctxman/releases/download/v2.3.5/ctxman_2.3.5_all.deb
-
-# Install
-sudo dpkg -i ctxman_2.3.5_all.deb
-
-# Install dependencies if needed
-sudo apt-get install -f
-```
+The `.deb` package is not published yet; use NPM (Option 3).
 
 #### Option 2: Red Hat/Fedora (YUM/DNF)
 
@@ -145,7 +123,7 @@ npm install -g ctxman
 npm install ctxman
 
 # Specific version
-npm install -g ctxman@2.3.5
+npm install -g ctxman@3.5.0
 
 # Insider/pre-release
 npm install -g ctxman@next
@@ -173,12 +151,7 @@ pnpm add ctxman
 
 ### Homebrew (macOS)
 
-```bash
-brew tap hakkisagdic/ctxman
-brew install ctxman
-brew upgrade ctxman  # Update
-brew uninstall ctxman  # Remove
-```
+The Homebrew formula is not published yet; use NPM.
 
 ---
 
@@ -290,9 +263,6 @@ bash <(curl -fsSL https://raw.githubusercontent.com/hakkisagdic/ctxman/main/scri
 
 # Option 2: NPM
 npm uninstall -g ctxman
-
-# Option 3: Homebrew
-brew uninstall ctxman
 ```
 
 ### Windows
@@ -406,13 +376,7 @@ ctxman update rollback
 npm update -g ctxman
 
 # Update to specific version
-npm install -g ctxman@2.3.6
-```
-
-### Homebrew
-
-```bash
-brew upgrade ctxman
+npm install -g ctxman@3.5.0
 ```
 
 ---
@@ -476,6 +440,6 @@ After installation:
 
 ---
 
-**Version:** 2.3.6+
+**Version:** 3.5.0+
 **Maintainer:** Hakkı Sağdıç
 **License:** MIT

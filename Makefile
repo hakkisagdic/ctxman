@@ -17,7 +17,7 @@ help:
 	@echo "  make clean          - Clean build artifacts"
 	@echo "  make build-deb      - Build Debian package"
 	@echo "  make build-rpm      - Build RPM package (Red Hat/Fedora)"
-	@echo "  make homebrew       - Install via Homebrew (macOS)"
+	@echo "  make homebrew       - Print the npm command (Homebrew is not published yet)"
 	@echo ""
 	@echo "$(YELLOW)Windows users:$(NC)"
 	@echo "  powershell -ExecutionPolicy Bypass -File scripts/install.ps1"
@@ -64,14 +64,6 @@ build-rpm:
 	@echo "         sudo dnf install rpm-build (Fedora)"
 
 homebrew:
-	@echo "$(BLUE)Installing via Homebrew...$(NC)"
-	@echo "$(YELLOW)Note: Formula must be published to Homebrew tap first$(NC)"
-	@echo ""
-	@echo "For now, use:"
-	@echo "  brew tap hakkisagdic/ctxman"
-	@echo "  brew install ctxman"
-	@echo ""
-	@echo "Or install via npm:"
-	@echo "  npm install -g ctxman"
+	@echo "npm install -g ctxman"
 
 .DEFAULT_GOAL := help

@@ -4,6 +4,8 @@ All notable changes to the Ctxman will be documented in this file.
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-28
+
 ### Changed (security)
 
 - **KVKK/BDDK PII Masking Default-ON Across Exports (`lib/utils/secret-redactor.js`, FAB-3558)**:
@@ -11,6 +13,18 @@ All notable changes to the Ctxman will be documented in this file.
   - **TR**: KVKK/BDDK kişisel veri maskelemesi (`TCKN`, `TR_IBAN`, `CREDIT_CARD`, `TR_PHONE`, `EMAIL` ve yazar adını koruyarak git yazar e-postaları) merkezi `resolveRedactPII` önceliği (`--no-redact-pii` CLI bayrağı > `.ctxman/policy.json` `redactPII` > `~/.ctxman/config.json` `redactPII` > `true`) ile tüm dışa aktarım yollarında varsayılan açık hâle getirildi.
 
 ### Added
+
+- **Offline Cited Research (`ctxman research`, `lib/research/`, MCP `research`)**:
+  - **EN**: Added `ctxman research "<query>" [path]`, the `research` MCP tool (21 MCP tools total) and the programmatic `research` export to search source code, git history, local AI chats and local notes offline and return ranked, deduplicated, secret-redacted citations within a token budget (`--budget`, default 1500; `--limit`, default 10), with `--sources`, `--repo`, `--json` and `--output`, export policy enforcement and audit logging; the chat source stays off until the export policy enables it.
+  - **TR**: Kaynak kod, git geçmişi, yerel yapay zekâ sohbetleri ve yerel notlarda çevrimdışı arama yapıp sıralı, tekilleştirilmiş ve sırları maskelenmiş alıntıları token bütçesi içinde (`--budget`, varsayılan 1500; `--limit`, varsayılan 10) döndüren `ctxman research "<sorgu>" [yol]` komutu, `research` MCP aracı (toplam 21 MCP aracı) ve programatik `research` dışa aktarımı eklendi; `--sources`, `--repo`, `--json` ve `--output` seçenekleri, dışa aktarma politikası ve denetim kaydı desteklenir; sohbet kaynağı politika açmadıkça kapalıdır.
+
+- **JWT & Session Cookie Security Auditor (`lib/security/jwt-auditor.js`, F20-1)**:
+  - **EN**: Added `auditJwtSecurityConfig` (exported from `index.js` with TypeScript types) to flag `alg-none`, `verify-missing-claims` (no audience or issuer check, or `ignoreExpiration: true`), `weak-hmac-secret` and `cookie-flags` (session cookies without HttpOnly or Secure) in JavaScript and TypeScript files; the report gives only the length of a weak secret, never its value.
+  - **TR**: JavaScript ve TypeScript dosyalarında `alg-none`, `verify-missing-claims` (audience/issuer denetimi yok ya da `ignoreExpiration: true`), `weak-hmac-secret` ve `cookie-flags` (HttpOnly ya da Secure eksik oturum çerezi) bulgularını raporlayan `auditJwtSecurityConfig` eklendi (`index.js`, TypeScript tipleriyle); rapor zayıf sırrın değerini değil yalnız uzunluğunu yazar.
+
+- **Unbounded Pagination Auditor (`lib/architecture/unbounded-pagination.js`, F20-4)**:
+  - **EN**: Added `auditUnboundedPagination` (exported from `index.js` with TypeScript types) to flag `unbounded-find` (`findMany`, `findAll`, `getMany` and model `find` calls without a limit), `sql-no-limit` (`SELECT` without `LIMIT`, `FETCH FIRST`, `TOP` or an id filter) and `client-limit-unclamped` (a client-supplied limit without an upper bound) in JavaScript and TypeScript files.
+  - **TR**: JavaScript ve TypeScript dosyalarında `unbounded-find` (sınırsız `findMany`, `findAll`, `getMany` ve model `find` çağrıları), `sql-no-limit` (`LIMIT`, `FETCH FIRST`, `TOP` ya da kimlik süzgeci olmayan `SELECT`) ve `client-limit-unclamped` (üst sınırı olmayan istemci limiti) bulgularını raporlayan `auditUnboundedPagination` eklendi (`index.js`, TypeScript tipleriyle).
 
 - **Dependency Abandonment Risk Assessor (`lib/security/dependency-abandonment.js`, F20-5)**:
   - **EN**: Added `assessDependencyAbandonmentRisk` (exported from `index.js` with TypeScript types in `index.d.ts`) as a pure, offline analyzer over caller-supplied package metadata to flag `archived-or-deprecated`, `stale-release` (730/1460-day defaults), and `single-maintainer` risks, counting missing or unparseable fields in `unknownCount` and copying only package names and versions into the report.
@@ -35,6 +49,28 @@ All notable changes to the Ctxman will be documented in this file.
 - **Local Chat Evidence Source via `keyflip` (`lib/evidence/sources/chat.js`, `ctxman why --chats`)**:
   - **EN**: Added opt-in `createChatEvidenceSource` (`id: 'chat'`) and `ctxman why --chats` (disabled by default in both CLI and export policy) to cite local AI-assistant conversations through `keyflip conv search --json --limit N --no-subagents` with client-side `hit.cwd` repository filtering, secret redaction before 800-character truncation, `sources.chat.enabled` policy schema validation (organisation `false` overrides project `true`), `privateSources: ["chat"]` audit logging without conversation text, and strict exclusion from MCP `explain_history` and REST `/api/v1/why`.
   - **TR**: Yerel yapay zekâ sohbet geçmişini `keyflip conv search --json --limit N --no-subagents` üzerinden okuyup depo kökü (`hit.cwd`) süzgeci ve 800 karakter sınırı öncesi sır maskelemesiyle `kind: "chat"` alıntılarına dönüştüren `createChatEvidenceSource` ve varsayılan kapalı `ctxman why --chats` seçeneği eklendi; `.ctxman/policy.json` ve `CTXMAN_POLICY` için `sources.chat.enabled` (kurum `false` ayarı proje `true` ayarını ezer), denetim kaydında metinsiz `privateSources: ["chat"]` işareti ve MCP/REST uçlarından tam yalıtım sağlandı.
+
+### Fixed
+
+- **Redaction Gaps (`lib/utils/secret-redactor.js`)**:
+  - **EN**: Truncated private keys without an `END` footer, lowercase Turkish IBANs, and Luhn-valid card numbers grouped 4-6-5 (Amex) or 4-6-4 are now masked.
+  - **TR**: `END` satırı olmayan yarım özel anahtarlar, küçük harfli TR IBAN'lar ve 4-6-5 (Amex) ya da 4-6-4 gruplu, Luhn doğrulamasını geçen kart numaraları artık maskelenir.
+
+- **MCP Resource Reads Confined to the Project Root (`lib/api/mcp/resources.js`)**:
+  - **EN**: Reading a `file://codebase/...` resource now resolves symbolic links and refuses a file or directory link that leads outside the project; links that stay inside the project still work.
+  - **TR**: `file://codebase/...` kaynağı okunurken sembolik bağlar çözülür ve proje dışına çıkan dosya ya da klasör bağları reddedilir; proje içinde kalan bağlar çalışmaya devam eder.
+
+- **`.gitignore` Rules Match Git (`lib/parsers/gitignore-parser.js`)**:
+  - **EN**: Patterns with a slash in the middle are anchored to the root, and character classes (`[a-c]`, `[!a]`), escaped leading `\#` and `\!`, and escaped trailing spaces are supported; the same parser reads `.contextignore` and `.contextinclude`.
+  - **TR**: Ortasında eğik çizgi olan desenler köke sabitlenir; karakter sınıfları (`[a-c]`, `[!a]`), baştaki kaçışlı `\#` ve `\!` ile sondaki kaçışlı boşluklar desteklenir; aynı ayrıştırıcı `.contextignore` ve `.contextinclude` dosyalarını da okur.
+
+- **GitHub URL Forms (`lib/utils/git-utils.js`)**:
+  - **EN**: `ctxman github` accepts only `github.com` URLs with plain owner and repository names, understands the `git@github.com:owner/repo` form and trailing slashes, and reads branch names that contain slashes from `/tree/` URLs.
+  - **TR**: `ctxman github` yalnız `github.com` adreslerini ve düz sahip/depo adlarını kabul eder, `git@github.com:sahip/depo` biçimini ve sondaki eğik çizgileri tanır, `/tree/` adreslerinden eğik çizgi içeren dal adlarını okur.
+
+- **Call Graph Comment & String Stripping (`lib/map/call-graph.js`)**:
+  - **EN**: The call graph now strips comments and strings with the shared code lexer, so quotes inside regex literals, Python docstrings and `//` division, and C# verbatim strings no longer add false calls or hide real ones.
+  - **TR**: Çağrı grafiği yorum ve metinleri ortak kod ayrıştırıcısıyla ayıklar; düzenli ifade içindeki tırnaklar, Python docstring'leri ve `//` bölmesi ile C# verbatim metinleri artık sahte çağrı üretmez, gerçek çağrıları gizlemez.
 
 ## [3.4.0] - 2026-11-22
 

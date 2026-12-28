@@ -8,7 +8,7 @@
 
 **AI Development Platform** with plugin architecture, Git integration, REST API, and watch mode. Supporting 14+ programming languages with method-level filtering, automatic LLM optimization, and real-time analysis. Perfect for AI-assisted development workflows.
 
-**v3.4.0** - Evidence Citations, GitHub & GitLab Evidence Source, Work Digests & Analysis Modules
+**v3.5.0** - PII Masking On by Default (`--no-redact-pii` turns it off), Offline Cited Research (`ctxman research`), New Security Auditors & Redaction Fixes
 
 **Languages**: [English](README.md) | [Türkçe](README-tr.md)
 
