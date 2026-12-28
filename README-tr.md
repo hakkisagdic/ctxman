@@ -2,7 +2,7 @@
 
 **AI Geliştirme Platformu** - Plugin mimarisi, Git entegrasyonu, REST API ve watch modu ile 14+ programlama dilini destekleyen, method seviyesi filtreleme, otomatik LLM optimizasyonu ve gerçek zamanlı analiz sunan platform. AI destekli geliştirme iş akışları için mükemmel.
 
-**v3.4.0** - Kanıt Atıfları, GitHub ve GitLab Kanıt Kaynağı, Çalışma Özetleri ve Analiz Modülleri
+**v3.5.0** - Varsayılan Açık Kişisel Veri Maskesi (`--no-redact-pii` ile kapanır), Çevrimdışı Alıntılı Araştırma (`ctxman research`), Yeni Güvenlik Denetçileri ve Maskeleme Düzeltmeleri
 
 ## ☕ Bu Projeyi Destekleyin
 
