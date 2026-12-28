@@ -64,9 +64,9 @@ All notable changes to the Ctxman will be documented in this file.
   - **EN**: Patterns with a slash in the middle are anchored to the root, and character classes (`[a-c]`, `[!a]`), escaped leading `\#` and `\!`, and escaped trailing spaces are supported; the same parser reads `.contextignore` and `.contextinclude`.
   - **TR**: Ortasında eğik çizgi olan desenler köke sabitlenir; karakter sınıfları (`[a-c]`, `[!a]`), baştaki kaçışlı `\#` ve `\!` ile sondaki kaçışlı boşluklar desteklenir; aynı ayrıştırıcı `.contextignore` ve `.contextinclude` dosyalarını da okur.
 
-- **Git Branch, Path & URL Checks (`lib/utils/git-utils.js`, MCP `git_diff`)**:
-  - **EN**: `ctxman github` accepts only `github.com` URLs with plain owner and repository names, reads branch names that contain slashes from `/tree/` URLs, and refuses unsafe branch names before git runs; the MCP `git_diff` tool refuses unsafe refs, and file paths are passed to git after `--`.
-  - **TR**: `ctxman github` yalnız `github.com` adreslerini ve düz sahip/depo adlarını kabul eder, `/tree/` adreslerinden eğik çizgi içeren dal adlarını okur ve güvensiz dal adlarını git çalışmadan reddeder; MCP `git_diff` aracı güvensiz referansları reddeder ve dosya yolları git'e `--` sonrasında verilir.
+- **GitHub URL Forms (`lib/utils/git-utils.js`)**:
+  - **EN**: `ctxman github` accepts only `github.com` URLs with plain owner and repository names, understands the `git@github.com:owner/repo` form and trailing slashes, and reads branch names that contain slashes from `/tree/` URLs.
+  - **TR**: `ctxman github` yalnız `github.com` adreslerini ve düz sahip/depo adlarını kabul eder, `git@github.com:sahip/depo` biçimini ve sondaki eğik çizgileri tanır, `/tree/` adreslerinden eğik çizgi içeren dal adlarını okur.
 
 - **Call Graph Comment & String Stripping (`lib/map/call-graph.js`)**:
   - **EN**: The call graph now strips comments and strings with the shared code lexer, so quotes inside regex literals, Python docstrings and `//` division, and C# verbatim strings no longer add false calls or hide real ones.
